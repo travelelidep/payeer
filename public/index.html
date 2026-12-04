@@ -213,9 +213,12 @@
   <div class="container">
     <header>
       <div class="logo">PAYEER // NEXUS</div>
-      <div class="status-pill">
-        <span class="dot" id="statusDot"></span>
-        <span id="statusText">Conectando...</span>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Conectar Billetera</button>
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Conectando...</span>
+        </div>
       </div>
     </header>
 
@@ -438,6 +441,40 @@
       document.getElementById('swapResult').textContent = (amt - fee).toFixed(2);
     }
     document.getElementById('swapAmount').addEventListener('input', updateSwap);
+
+    // Conexión directa a billetera Web3 (MetaMask / EVM)
+    document.getElementById('connectWalletBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('connectWalletBtn');
+      if (!window.ethereum) {
+        alert('No se detectó MetaMask u otra billetera Web3. Instálala para conectar tu wallet.');
+        return;
+      }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const addr = accounts[0];
+        btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+        btn.style.background = 'var(--emerald)';
+        btn.style.color = '#fff';
+        btn.style.borderColor = 'transparent';
+
+        // Actualizar QR con la billetera conectada
+        document.getElementById('qrData').value = addr;
+        document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
+
+        // Sugerir cambiar a Polygon PoS (chainId 0x89 = 137)
+        const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+        if (chainId !== '0x89') {
+          try {
+            await window.ethereum.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: '0x89' }]
+            });
+          } catch {}
+        }
+      } catch (err) {
+        alert('Conexión cancelada: ' + (err.message || err));
+      }
+    });
 
     loadHealth();
     updateSwap();
