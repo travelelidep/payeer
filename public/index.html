@@ -446,7 +446,23 @@
     document.getElementById('connectWalletBtn').addEventListener('click', async () => {
       const btn = document.getElementById('connectWalletBtn');
       if (!window.ethereum) {
-        alert('No se detectó MetaMask u otra billetera Web3. Instálala para conectar tu wallet.');
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isMobile) {
+          if (confirm('¿Abrir en la app de MetaMask para conectar tu billetera?')) {
+            window.location.href = 'https://metamask.app.link/dapp/' + window.location.host;
+          }
+          return;
+        }
+        const manual = prompt('No se detectó la extensión MetaMask en este navegador.\nPega tu dirección de billetera (0x...) para usarla en Payeer:');
+        if (manual && manual.trim().startsWith('0x')) {
+          const addr = manual.trim();
+          btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+          btn.style.background = 'var(--emerald)';
+          btn.style.color = '#fff';
+          btn.style.borderColor = 'transparent';
+          document.getElementById('qrData').value = addr;
+          document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
+        }
         return;
       }
       try {
