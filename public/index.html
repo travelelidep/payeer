@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PAYEER // Pasarela de Pagos Futurista</title>
+  <title>PAYEER // Pasarela Fintech & Crypto</title>
   <style>
     :root {
       --bg: #050814;
-      --panel: rgba(15, 23, 42, 0.72);
+      --panel: rgba(15, 23, 42, 0.78);
       --border: rgba(56, 189, 248, 0.22);
-      --cyan: #38bdf8;
+      --cyan: #0095e8;
+      --blue: #005e9f;
       --emerald: #10b981;
       --violet: #a855f7;
       --amber: #f59e0b;
@@ -19,38 +20,37 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+      background: radial-gradient(circle at 15% 10%, rgba(0, 149, 232, 0.16), transparent 40%),
                   radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.14), transparent 40%),
                   radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.12), transparent 45%),
                   var(--bg);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.5;
+      padding-bottom: 84px;
     }
     .ticker {
-      background: linear-gradient(90deg, rgba(56,189,248,0.18), rgba(168,85,247,0.18), rgba(16,185,129,0.18));
+      background: linear-gradient(90deg, rgba(0,149,232,0.2), rgba(168,85,247,0.2), rgba(16,185,129,0.2));
       border-bottom: 1px solid var(--border);
-      padding: 10px 20px;
+      padding: 10px 16px;
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 600;
-      letter-spacing: 0.3px;
     }
-    .ticker span { color: var(--cyan); }
-    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    .ticker span { color: #38bdf8; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 22px 16px; }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 32px;
+      gap: 12px;
+      margin-bottom: 22px;
     }
     .logo {
-      font-size: 1.7rem;
+      font-size: 1.55rem;
       font-weight: 800;
-      letter-spacing: 1.5px;
-      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--emerald));
+      letter-spacing: 1.4px;
+      background: linear-gradient(90deg, #38bdf8, var(--violet), var(--emerald));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -58,137 +58,158 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       background: var(--panel);
       border: 1px solid var(--border);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--muted);
     }
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+      padding-bottom: 4px;
     }
-    .hero {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 24px;
-      margin-bottom: 32px;
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
     }
-    @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
+    .tab-btn.active {
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
+      color: #fff;
+      border-color: transparent;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; }
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
     .card {
       background: var(--panel);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+      padding: 22px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.35);
+      margin-bottom: 18px;
     }
-    h1 {
-      font-size: 2.35rem;
-      line-height: 1.15;
-      margin-bottom: 14px;
-    }
-    .gradient-text {
-      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+    .balance-big {
+      font-size: 2.4rem;
+      font-weight: 800;
+      margin: 6px 0 14px;
+      background: linear-gradient(90deg, #fff, #38bdf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .subtitle { color: var(--muted); margin-bottom: 22px; font-size: 1.02rem; }
     .promos {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 28px;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
     .promo-box {
-      padding: 16px;
+      padding: 15px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
     }
-    .promo-tag {
+    .tag {
       display: inline-block;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
       padding: 3px 8px;
       border-radius: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-    .tag-cyan { background: rgba(56,189,248,0.18); color: var(--cyan); }
-    .tag-emerald { background: rgba(16,185,129,0.18); color: var(--emerald); }
-    .tag-violet { background: rgba(168,85,247,0.18); color: var(--violet); }
-    .tag-amber { background: rgba(245,158,11,0.18); color: var(--amber); }
-    .promo-box h3 { font-size: 1rem; margin-bottom: 4px; }
-    .promo-box p { font-size: 0.85rem; color: var(--muted); }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    .t-cyan { background: rgba(0,149,232,0.2); color: #38bdf8; }
+    .t-emerald { background: rgba(16,185,129,0.2); color: var(--emerald); }
+    .t-violet { background: rgba(168,85,247,0.2); color: #c084fc; }
+    .t-amber { background: rgba(245,158,11,0.2); color: var(--amber); }
+    .promo-box h3 { font-size: 0.96rem; margin-bottom: 4px; }
+    .promo-box p { font-size: 0.82rem; color: var(--muted); }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 12px 0 6px; }
     input, select {
       width: 100%;
       padding: 11px 13px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid rgba(148,163,184,0.25);
+      background: rgba(2,6,23,0.78);
       color: var(--text);
       font-size: 0.95rem;
       outline: none;
     }
-    input:focus, select:focus { border-color: var(--cyan); }
+    input:focus, select:focus { border-color: #38bdf8; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .btn {
       width: 100%;
-      margin-top: 18px;
+      margin-top: 16px;
       padding: 13px 18px;
       border: none;
       border-radius: 12px;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
-      color: #020617;
-      background: linear-gradient(90deg, var(--cyan), var(--emerald));
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      color: #fff;
+      background: linear-gradient(90deg, var(--blue), var(--cyan));
     }
-    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
-    .btn-secondary {
-      background: rgba(168, 85, 247, 0.2);
-      color: var(--text);
-      border: 1px solid rgba(168, 85, 247, 0.45);
-      margin-top: 10px;
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 18px;
-    }
+    .btn-emerald { background: linear-gradient(90deg, #059669, var(--emerald)); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
     .stat {
-      background: rgba(2, 6, 23, 0.6);
+      background: rgba(2,6,23,0.65);
       border: 1px solid rgba(255,255,255,0.06);
       border-radius: 12px;
       padding: 12px;
       text-align: center;
     }
-    .stat strong { display: block; font-size: 1.25rem; color: var(--emerald); }
+    .stat strong { display: block; font-size: 1.2rem; color: var(--emerald); }
     .stat span { font-size: 0.75rem; color: var(--muted); }
     pre {
       margin-top: 14px;
       padding: 12px;
       border-radius: 10px;
-      background: rgba(2, 6, 23, 0.85);
-      border: 1px solid rgba(56, 189, 248, 0.2);
+      background: rgba(2,6,23,0.85);
+      border: 1px solid var(--border);
       font-size: 0.8rem;
       color: #cbd5e1;
       overflow-x: auto;
-      max-height: 190px;
+      max-height: 180px;
     }
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #fff;
+      border-radius: 16px;
+      width: fit-content;
+      margin: 14px auto;
+    }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      font-size: 0.9rem;
+    }
+    .badge-ok { color: var(--emerald); font-weight: 700; }
+    .badge-pend { color: var(--amber); font-weight: 700; }
   </style>
 </head>
 <body>
   <div class="ticker">
-    ⚡ <span>LANZAMIENTO PAYEER 2026:</span> 0% comisión en los primeros 100 pagos con OrcaRail • Cashback instantáneo en USDT • Gana hasta 20% por referidos
+    ⚡ <span>PAYEER NEXUS:</span> 0% comisión en los primeros 100 pagos OrcaRail • Cashback instantáneo en USDT • Gana 20% por referidos
   </div>
 
   <div class="container">
@@ -196,64 +217,58 @@
       <div class="logo">PAYEER // NEXUS</div>
       <div class="status-pill">
         <span class="dot" id="statusDot"></span>
-        <span id="statusText">Conectando con la pasarela...</span>
+        <span id="statusText">Conectando...</span>
       </div>
     </header>
 
-    <section class="promos">
-      <div class="promo-box">
-        <span class="promo-tag tag-cyan">Para Comercios</span>
-        <h3>Cobra en 70+ redes y Tarjetas</h3>
-        <p>Unifica Stripe, USDT, USDC y Bitcoin Lightning en un solo checkout ultrarrápido.</p>
-      </div>
-      <div class="promo-box">
-        <span class="promo-tag tag-emerald">Tu Ganancia</span>
-        <h3>Comisión Automática (1% - 10%)</h3>
-        <p>Cada pago divide automáticamente el neto al vendedor y tu comisión directa a tu wallet.</p>
-      </div>
-      <div class="promo-box">
-        <span class="promo-tag tag-violet">Atrae Usuarios</span>
-        <h3>Programa de Referidos 20%</h3>
-        <p>Los usuarios que inviten comercios ganan el 20% de la comisión generada en cada venta.</p>
-      </div>
-      <div class="promo-box">
-        <span class="promo-tag tag-amber">Sin Fricción</span>
-        <h3>Pagos sin Gas (EIP-2612)</h3>
-        <p>Firma off-chain con <code>payWithPermit</code> y confirma pagos en segundos.</p>
-      </div>
-    </section>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="inicio">Inicio</button>
+      <button class="tab-btn" data-tab="enviar">Enviar / Cobrar</button>
+      <button class="tab-btn" data-tab="recibir">Recibir &amp; QR</button>
+      <button class="tab-btn" data-tab="cambio">Intercambio</button>
+      <button class="tab-btn" data-tab="historial">Historial</button>
+    </div>
 
-    <section class="hero">
-      <div class="card">
-        <h1>La pasarela <span class="gradient-text">fintech &amp; crypto</span> donde todos ganan</h1>
-        <p class="subtitle">
-          Procesa pagos globales en USD, EUR, USDT y BTC. Configura tu comisión de plataforma,
-          premia a tus usuarios con cashback y monetiza cada transacción en tiempo real.
-        </p>
-
-        <div class="stats">
-          <div class="stat">
-            <strong id="feeDisplay">$0.20</strong>
-            <span>Tu ganancia (2%)</span>
-          </div>
-          <div class="stat">
-            <strong id="netDisplay">$9.80</strong>
-            <span>Neto vendedor</span>
-          </div>
-          <div class="stat">
-            <strong id="cashbackDisplay">$0.05</strong>
-            <span>Cashback usuario</span>
-          </div>
+    <!-- TAB 1: INICIO -->
+    <div class="tab-panel active" id="tab-inicio">
+      <div class="promos">
+        <div class="promo-box">
+          <span class="tag t-cyan">Multiproveedor</span>
+          <h3>70+ Redes &amp; Tarjetas</h3>
+          <p>Stripe, OrcaRail, Circle USDC y Bitcoin Lightning en una sola app.</p>
         </div>
-
-        <label for="calcAmount">Simula una transacción ($ USD / USDT)</label>
-        <input id="calcAmount" type="number" value="10" min="1" step="1" />
+        <div class="promo-box">
+          <span class="tag t-emerald">Tu Ganancia</span>
+          <h3>Comisión 1% - 10%</h3>
+          <p>Cada pago en USDT divide el neto al vendedor y tu comisión directa.</p>
+        </div>
+        <div class="promo-box">
+          <span class="tag t-violet">Referidos</span>
+          <h3>20% de Comisiones</h3>
+          <p>Invita comercios y gana el 20% de la comisión de cada venta.</p>
+        </div>
+        <div class="promo-box">
+          <span class="tag t-amber">Polygon PoS</span>
+          <h3>Gas casi cero</h3>
+          <p>Pagos rápidos en USDT por menos de $0.02 de comisión de red.</p>
+        </div>
       </div>
 
       <div class="card">
-        <h2 style="font-size: 1.25rem; margin-bottom: 4px;">Terminal de Pago en Vivo</h2>
-        <p style="font-size: 0.85rem; color: var(--muted);">Conectado directamente a tu API Payeer</p>
+        <span style="color:var(--muted); font-size:0.85rem;">Volumen Simulado en Sesión</span>
+        <div class="balance-big" id="totalVolume">$0.00</div>
+        <div class="stats">
+          <div class="stat"><strong id="ownerProfit">$0.00</strong><span>Tu ganancia (2%)</span></div>
+          <div class="stat"><strong id="sellerNet">$0.00</strong><span>Neto comercios</span></div>
+          <div class="stat"><strong id="userCashback">$0.00</strong><span>Cashback usuarios</span></div>
+        </div>
+      </div>
+    </div>
 
+    <!-- TAB 2: ENVIAR / COBRAR -->
+    <div class="tab-panel" id="tab-enviar">
+      <div class="card">
+        <h2>Crear &amp; Confirmar Pago</h2>
         <div class="row">
           <div>
             <label for="amount">Monto</label>
@@ -269,33 +284,90 @@
             </select>
           </div>
         </div>
-
         <label for="provider">Proveedor</label>
-        <select id="provider">
-          <option value="">Por defecto (automático)</option>
-        </select>
-
+        <select id="provider"><option value="">Por defecto (automático)</option></select>
         <button class="btn" id="createBtn">Crear Intención de Pago</button>
-        <button class="btn btn-secondary" id="confirmBtn" disabled>Confirmar Último Pago</button>
-
-        <pre id="output">// Crea un pago para ver la respuesta en vivo...</pre>
+        <button class="btn btn-emerald" id="confirmBtn" disabled>Confirmar Último Pago</button>
+        <pre id="output">// Crea un pago para ver la respuesta de la API...</pre>
       </div>
-    </section>
+    </div>
+
+    <!-- TAB 3: RECIBIR & QR -->
+    <div class="tab-panel" id="tab-recibir">
+      <div class="card" style="text-align:center;">
+        <h2>Recibir Pago con QR</h2>
+        <p style="color:var(--muted); font-size:0.88rem; margin-top:4px;">Comparte este código para recibir USDT en Polygon o pagos vía Payeer</p>
+        <div class="qr-box">
+          <img id="qrImg" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=payeer:polygon:usdt" alt="QR de cobro Payeer" />
+        </div>
+        <label for="qrData" style="text-align:left;">Enlace o Dirección de Cobro</label>
+        <input id="qrData" type="text" value="payeer:polygon:usdt" />
+        <button class="btn" id="updateQrBtn">Actualizar Código QR</button>
+      </div>
+    </div>
+
+    <!-- TAB 4: INTERCAMBIO -->
+    <div class="tab-panel" id="tab-cambio">
+      <div class="card">
+        <h2>Intercambio Instantáneo</h2>
+        <div class="row">
+          <div>
+            <label for="swapAmount">Envías</label>
+            <input id="swapAmount" type="number" value="100" min="1" />
+          </div>
+          <div>
+            <label for="swapFrom">De</label>
+            <select id="swapFrom">
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="USDT">USDT</option>
+            </select>
+          </div>
+        </div>
+        <label for="swapTo">Recibes en</label>
+        <select id="swapTo">
+          <option value="USDT">USDT (Polygon)</option>
+          <option value="EUR">EUR</option>
+          <option value="USD">USD</option>
+        </select>
+        <div class="stats">
+          <div class="stat"><strong id="swapResult">98.50</strong><span>Recibes neto</span></div>
+          <div class="stat"><strong id="swapFee">1.50</strong><span>Comisión (1.5%)</span></div>
+          <div class="stat"><strong>Instant</strong><span>Velocidad</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: HISTORIAL -->
+    <div class="tab-panel" id="tab-historial">
+      <div class="card">
+        <h2>Historial de Transacciones</h2>
+        <div id="txList" style="margin-top:12px; color:var(--muted);">Aún no hay transacciones en esta sesión.</div>
+      </div>
+    </div>
   </div>
 
   <script>
     let lastIntentId = null;
+    const history = [];
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
 
     async function loadHealth() {
       try {
         const res = await fetch('/health');
         const data = await res.json();
         const mode = data.demoMode ? 'MODO DEMO' : 'PRODUCCIÓN REAL';
-        document.getElementById('statusText').textContent =
-          `Online • ${mode} • Default: ${data.defaultProvider}`;
-
+        document.getElementById('statusText').textContent = `Online • ${mode} • ${data.defaultProvider}`;
         const select = document.getElementById('provider');
-        (data.providers || []).forEach((p) => {
+        (data.providers || []).forEach(p => {
           const opt = document.createElement('option');
           opt.value = p;
           opt.textContent = p.toUpperCase();
@@ -303,29 +375,34 @@
         });
       } catch {
         document.getElementById('statusDot').style.background = '#ef4444';
-        document.getElementById('statusText').textContent = 'Sin conexión con el servidor';
+        document.getElementById('statusText').textContent = 'Sin conexión';
       }
     }
 
-    function updateCalc() {
-      const val = parseFloat(document.getElementById('calcAmount').value) || 0;
-      const fee = val * 0.02;
-      const cashback = val * 0.005;
-      const net = val - fee;
-      document.getElementById('feeDisplay').textContent = '$' + fee.toFixed(2);
-      document.getElementById('netDisplay').textContent = '$' + net.toFixed(2);
-      document.getElementById('cashbackDisplay').textContent = '$' + cashback.toFixed(2);
-    }
+    function updateDashboard() {
+      const total = history.reduce((acc, tx) => acc + (tx.status === 'succeeded' ? Number(tx.amount) : 0), 0);
+      document.getElementById('totalVolume').textContent = '$' + total.toFixed(2);
+      document.getElementById('ownerProfit').textContent = '$' + (total * 0.02).toFixed(2);
+      document.getElementById('sellerNet').textContent = '$' + (total * 0.98).toFixed(2);
+      document.getElementById('userCashback').textContent = '$' + (total * 0.005).toFixed(2);
 
-    document.getElementById('calcAmount').addEventListener('input', updateCalc);
+      const list = document.getElementById('txList');
+      if (!history.length) return;
+      list.innerHTML = history.map(tx => `
+        <div class="tx-item">
+          <div><strong>${tx.id}</strong><br><small style="color:var(--muted)">${tx.provider.toUpperCase()} • ${tx.currency}</small></div>
+          <div style="text-align:right">
+            <strong>$${Number(tx.amount).toFixed(2)}</strong><br>
+            <span class="${tx.status === 'succeeded' ? 'badge-ok' : 'badge-pend'}">${tx.status}</span>
+          </div>
+        </div>
+      `).join('');
+    }
 
     document.getElementById('createBtn').addEventListener('click', async () => {
       const amount = parseFloat(document.getElementById('amount').value);
       const currency = document.getElementById('currency').value;
       const provider = document.getElementById('provider').value || undefined;
-      const out = document.getElementById('output');
-
-      out.textContent = 'Creando pago...';
       const res = await fetch('/payment-intents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -335,23 +412,37 @@
       if (data.id) {
         lastIntentId = data.id;
         document.getElementById('confirmBtn').disabled = false;
+        history.unshift(data);
+        updateDashboard();
       }
-      out.textContent = JSON.stringify(data, null, 2);
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
     });
 
     document.getElementById('confirmBtn').addEventListener('click', async () => {
       if (!lastIntentId) return;
-      const out = document.getElementById('output');
-      out.textContent = 'Confirmando pago ' + lastIntentId + '...';
-      const res = await fetch('/payment-intents/' + lastIntentId + '/confirm', {
-        method: 'POST'
-      });
+      const res = await fetch('/payment-intents/' + lastIntentId + '/confirm', { method: 'POST' });
       const data = await res.json();
-      out.textContent = JSON.stringify(data, null, 2);
+      const idx = history.findIndex(x => x.id === data.id);
+      if (idx !== -1) history[idx] = data;
+      updateDashboard();
+      document.getElementById('output').textContent = JSON.stringify(data, null, 2);
     });
 
+    document.getElementById('updateQrBtn').addEventListener('click', () => {
+      const val = encodeURIComponent(document.getElementById('qrData').value || 'payeer');
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${val}`;
+    });
+
+    function updateSwap() {
+      const amt = parseFloat(document.getElementById('swapAmount').value) || 0;
+      const fee = amt * 0.015;
+      document.getElementById('swapFee').textContent = fee.toFixed(2);
+      document.getElementById('swapResult').textContent = (amt - fee).toFixed(2);
+    }
+    document.getElementById('swapAmount').addEventListener('input', updateSwap);
+
     loadHealth();
-    updateCalc();
+    updateSwap();
   </script>
 </body>
 </html>
