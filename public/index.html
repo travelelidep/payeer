@@ -215,6 +215,10 @@
       <div class="logo">PAYEER // NEXUS</div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <a class="tab-btn" href="/mining" style="text-decoration:none; border-color:var(--emerald); color:var(--emerald);">Minería PAYN</a>
+        <button class="tab-btn" type="button" data-payeer-guide-open style="border-color:var(--violet); color:var(--violet); background:#fff; display:inline-flex; align-items:center; gap:6px;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Cómo funciona
+        </button>
         <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Conectar Billetera</button>
         <div class="status-pill">
           <span class="dot" id="statusDot"></span>
@@ -234,6 +238,14 @@
     <!-- TAB 1: INICIO -->
     <div class="tab-panel active" id="tab-inicio">
       <div class="promos">
+        <div class="promo-box" role="button" tabindex="0" data-payeer-guide-open style="cursor:pointer; background:var(--panel); border:1px solid var(--border);">
+          <span class="tag t-violet" style="display:inline-flex; align-items:center; gap:4px;">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Guía
+          </span>
+          <h3>Cómo funciona y cómo ganas</h3>
+          <p>Minería PAYN, reparto 90/5/5, referidos y tokenomics explicados paso a paso.</p>
+        </div>
         <div class="promo-box">
           <span class="tag t-cyan">Multiproveedor</span>
           <h3>70+ Redes &amp; Tarjetas</h3>
@@ -520,6 +532,6 @@
     loadHealth();
     updateSwap();
   </script>
-  <script src="/guide.js?v=2" defer></script>
+  <script src="/guide.js?v=5" defer></script>
 </body>
 </html>

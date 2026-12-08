@@ -26,7 +26,8 @@
       cursor: pointer;
     }
     .payeer-guide-btn:hover { background: #0077c8; }
-    .payeer-guide-btn:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+    .payeer-guide-btn:focus-visible,
+    [data-payeer-guide-open]:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
     .payeer-guide-icon { display: inline-flex; align-items: center; justify-content: center; }
     .payeer-guide-icon svg { width: 1.15em; height: 1.15em; display: block; }
     .payeer-guide-dialog {
@@ -257,6 +258,7 @@
   document.body.appendChild(dialog);
 
   function openGuide() {
+    if (dialog.open) return;
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     document.body.style.overflow = "hidden";
@@ -269,6 +271,17 @@
   }
 
   button.addEventListener("click", openGuide);
+  document.addEventListener("click", (event) => {
+    if (event.target.closest && event.target.closest("[data-payeer-guide-open]")) openGuide();
+  });
+  document.addEventListener("keydown", (event) => {
+    const trigger = event.target.closest && event.target.closest("[data-payeer-guide-open]");
+    if (!trigger || trigger.tagName === "BUTTON" || trigger.tagName === "A") return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openGuide();
+    }
+  });
   dialog.querySelector("[data-guide-close]").addEventListener("click", closeGuide);
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) closeGuide();

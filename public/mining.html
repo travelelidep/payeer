@@ -137,6 +137,10 @@
         <div class="hero-actions">
           <button class="primary" id="connectBtn">Conectar billetera</button>
           <button class="ghost" id="importBtn" disabled>Importar PAYN</button>
+          <button class="ghost" type="button" data-payeer-guide-open style="display:inline-flex; align-items:center; gap:6px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Cómo funciona
+          </button>
         </div>
         <div class="hint">Necesitas POL en Polygon para el gas. El contrato paga los PAYN, no el gas.</div>
         <div class="hint">Conexión integrada: MetaMask se abre para confirmar y vuelve automáticamente. Si ya estás en el navegador de MetaMask, se conecta al instante.</div>
@@ -212,6 +216,6 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script src="/mining.js?v=2"></script>
-  <script src="/guide.js?v=2" defer></script>
+  <script src="/guide.js?v=5" defer></script>
 </body>
 </html>
