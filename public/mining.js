@@ -3,11 +3,13 @@
 
   const MINING_ABI = [
     "function claimMiningReward(bytes32 reportHash,uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits,uint256 deadline,bytes signature)",
+    "function claimMiningReward(bytes32 reportHash,uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits,address referrer,uint256 deadline,bytes signature)",
     "function rewardFor(uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits) view returns (uint256)",
     "function rewardPool() view returns (uint256)",
     "function maxRewardPerClaim() view returns (uint256)",
     "function scoreFor(uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits) pure returns (uint256)",
     "function usedReports(bytes32 reportHash) view returns (bool)",
+    "function balanceOf(address account) view returns (uint256)",
     "function name() view returns (string)",
     "function symbol() view returns (string)",
     "function decimals() view returns (uint8)",
@@ -42,6 +44,8 @@
     rawProvider: null,
     ethersProvider: null,
     signer: null,
+    referrer: null,
+    fee: { enabled: false, free: true },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -71,7 +75,7 @@
       return "Ya hay una solicitud abierta en MetaMask. Ábrela y confírmala.";
     }
     if (code === "INSUFFICIENT_FUNDS" || /insufficient funds/i.test(message)) {
-      return "Tu wallet no tiene POL suficiente para pagar el gas de Polygon.";
+      return "Tu wallet no tiene POL suficiente para pagar la comisión y el gas.";
     }
     if (code === 4902) {
       return "La red Polygon no está añadida en tu wallet.";
@@ -104,15 +108,80 @@
     return units;
   }
 
+  function parseReferrer() {
+    const ref = new URLSearchParams(location.search).get("ref");
+    if (ref && ethers.isAddress(ref)) {
+      state.referrer = ethers.getAddress(ref);
+      $("refInfo").textContent = "Invitado por: " + short(state.referrer);
+    }
+  }
+
+  function updateFeeUI() {
+    const config = state.config || {};
+    const split = config.split;
+    const fee = state.fee || { enabled: false, free: true };
+    const enabled = Boolean(fee.enabled) && !split;
+    const free = enabled ? Boolean(fee.free) : true;
+
+    if (split) {
+      const ownerBps = Number(split.ownerBps) || 500;
+      const referralBps = Number(split.referralBps) || 500;
+      const userBps = 10000 - ownerBps - referralBps;
+      $("feeAmount").textContent = ownerBps / 100 + "% owner";
+      $("referralShare").textContent = referralBps / 100 + "% referido";
+      $("feeInfo").textContent =
+        "On-chain: " +
+        userBps / 100 +
+        "% usuario / " +
+        ownerBps / 100 +
+        "% owner / " +
+        referralBps / 100 +
+        "% referido";
+      $("feeRecipient").textContent = config.owner
+        ? "Owner: " + short(config.owner)
+        : ownerBps / 100 + "% on-chain";
+      $("statsSplit").textContent =
+        ownerBps / 100 + "% owner + " + referralBps / 100 + "% referido";
+      const isOwner =
+        config.owner && state.account && config.owner.toLowerCase() === state.account.toLowerCase();
+      $("ownerBadge").style.display = isOwner ? "inline-block" : "none";
+      $("ownerBadge").textContent = "Owner: recibes el " + ownerBps / 100 + "% de cada cobro";
+      $("claimBtn").textContent = "Reclamar recompensa";
+    } else {
+      $("feeAmount").textContent = enabled ? fee.amountPol + " POL" : "Gratis";
+      $("referralShare").textContent = enabled
+        ? fee.referralShareBps / 100 + "% del fee"
+        : "—";
+      $("feeInfo").textContent = !enabled
+        ? "Minería gratis"
+        : free
+          ? "Sin comisión para tu wallet"
+          : "Público con comisión";
+      $("feeRecipient").textContent = enabled
+        ? fee.amountPol + " POL → " + short(fee.recipient)
+        : "Sin comisión";
+      $("statsSplit").textContent = "—";
+      $("ownerBadge").style.display = enabled && free ? "inline-block" : "none";
+      $("ownerBadge").textContent = "Sin comisión para tu wallet";
+      $("claimBtn").textContent = enabled && !free
+        ? "Pagar " + fee.amountPol + " POL y reclamar"
+        : "Reclamar recompensa";
+    }
+    $("claimBtn").disabled = !(state.config && state.config.configured) || !state.account;
+    $("importBtn").disabled = !(state.config && state.config.contract);
+  }
+
   async function loadConfig() {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch("/api/mining/config", { signal: controller.signal });
+      const suffix = state.account ? "?user=" + encodeURIComponent(state.account) : "";
+      const response = await fetch("/api/mining/config" + suffix, { signal: controller.signal });
       if (!response.ok) throw new Error("HTTP " + response.status);
       const config = await response.json();
       state.config = config;
       state.chainId = Number(config.chainId) || 137;
+      state.fee = config.fee || { enabled: false, free: true };
 
       const chain = KNOWN_CHAINS[state.chainId];
       $("chainName").textContent = chain ? chain.name : "Chain " + state.chainId;
@@ -120,8 +189,7 @@
       $("signer").textContent = config.reportSigner || "—";
       $("statusText").textContent = config.configured ? "Minería configurada" : "Minería sin configurar";
       $("statusDot").classList.toggle("off", !config.configured);
-      $("claimBtn").disabled = !config.configured || !state.account;
-      $("importBtn").disabled = !config.contract;
+      updateFeeUI();
       return config;
     } catch (error) {
       if (error.name === "AbortError") {
@@ -148,6 +216,12 @@
       contract.decimals(),
     ]);
     $("pool").textContent = ethers.formatUnits(pool, decimals) + " " + symbol;
+    if (state.account) {
+      const balance = await contract.balanceOf(state.account);
+      $("walletPayn").textContent = ethers.formatUnits(balance, decimals) + " " + symbol;
+    } else {
+      $("walletPayn").textContent = "—";
+    }
     log("Fondo on-chain: " + ethers.formatUnits(pool, decimals) + " " + symbol);
   }
 
@@ -185,6 +259,39 @@
 
     const factor = BigInt((config && config.rewardFactor) || "1000000000000000");
     $("reward").textContent = ethers.formatUnits(BigInt(score) * factor, 18) + " PAYN (sin halving)";
+  }
+
+  async function refreshStats() {
+    try {
+      const response = await fetch("/api/mining/stats");
+      if (!response.ok) return;
+      const stats = await response.json();
+      $("statsFees").textContent = stats.totalFeesPol + " POL";
+      $("statsClaims").textContent = String(stats.paidClaims);
+    } catch {
+      // Stats are optional.
+    }
+  }
+
+  async function refreshReferral() {
+    if (!state.account) {
+      $("referralPending").textContent = "—";
+      $("referralLink").value = "";
+      $("copyRefBtn").disabled = true;
+      return;
+    }
+    $("referralLink").value = location.origin + "/mining?ref=" + state.account;
+    $("copyRefBtn").disabled = false;
+    try {
+      const response = await fetch(
+        "/api/mining/referrals?address=" + encodeURIComponent(state.account)
+      );
+      if (!response.ok) return;
+      const data = await response.json();
+      $("referralPending").textContent = data.pendingPol + " POL";
+    } catch {
+      // Referral credits are optional.
+    }
   }
 
   async function ensureChain(provider) {
@@ -231,11 +338,20 @@
 
     $("walletAddr").textContent = short(state.account);
     $("connectBtn").textContent = short(state.account);
-    $("claimBtn").disabled = !(state.config && state.config.configured);
-    $("importBtn").disabled = !(state.config && state.config.contract);
     log("Wallet conectada: " + state.account);
 
     await ensureChain(provider);
+    await loadConfig();
+    await refreshOnChain();
+    await refreshEstimate();
+    await refreshStats();
+    await refreshReferral();
+
+    if (state.referrer && state.referrer.toLowerCase() === state.account.toLowerCase()) {
+      $("refInfo").textContent = "Este es tu propio link de referido.";
+    } else if (state.referrer) {
+      $("refInfo").textContent = "Invitado por: " + short(state.referrer);
+    }
   }
 
   function loadScript(src) {
@@ -307,27 +423,9 @@
       const nonce = crypto.randomUUID
         ? crypto.randomUUID()
         : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
-      const reportHash = ethers.keccak256(
-        ethers.toUtf8Bytes(state.account + ":" + nonce)
-      );
-
-      const response = await fetch("/api/mining/voucher", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          user: state.account,
-          peerId: state.account,
-          nonce,
-          reportHash,
-          units,
-        }),
-      });
-      const voucher = await response.json();
-      if (!response.ok) throw new Error(voucher.error || "HTTP " + response.status);
-      log("Vale firmado recibido. Caduca en " + Math.max(0, voucher.deadline - Math.floor(Date.now() / 1000)) + " s.");
+      const reportHash = ethers.keccak256(ethers.toUtf8Bytes(state.account + ":" + nonce));
 
       await ensureChain(state.rawProvider);
-
       const browserProvider = new ethers.BrowserProvider(state.rawProvider);
       const signer = await browserProvider.getSigner();
       const contract = new ethers.Contract(config.contract, MINING_ABI, signer);
@@ -343,6 +441,10 @@
         contract.maxRewardPerClaim(),
       ]);
       log("Recompensa on-chain: " + ethers.formatUnits(reward, 18) + " PAYN");
+      if (reward <= 0n) {
+        setMessage("La recompensa calculada es 0. Ajusta las unidades.", "error");
+        return;
+      }
       if (reward > maxClaim) {
         setMessage(
           "La recompensa (" +
@@ -355,16 +457,89 @@
         return;
       }
 
-      const tx = await contract.claimMiningReward(
-        reportHash,
-        units.relay,
-        units.store,
-        units.uptime,
-        units.call,
-        units.reputation,
-        voucher.deadline,
-        voucher.signature
+      setMessage("Comprobando si puedes cobrar…", "ok");
+      const eligibilityResponse = await fetch(
+        "/api/mining/eligibility?user=" +
+          encodeURIComponent(state.account) +
+          "&reportHash=" +
+          encodeURIComponent(reportHash)
       );
+      const eligibility = await eligibilityResponse.json();
+      if (!eligibilityResponse.ok || !eligibility.ok) {
+        setMessage(eligibility.error || "No puedes cobrar ahora.", "error");
+        log("Elegibilidad: " + (eligibility.error || "no"));
+        return;
+      }
+
+      let paymentTxHash = null;
+      const fee = state.fee || { enabled: false, free: true };
+      if (fee.enabled && !fee.free && !config.split) {
+        setMessage("Enviando comisión de " + fee.amountPol + " POL…", "ok");
+        const feeTx = await signer.sendTransaction({
+          to: fee.recipient,
+          value: ethers.parseEther(fee.amountPol),
+        });
+        log("Comisión enviada: " + feeTx.hash);
+        await feeTx.wait();
+        paymentTxHash = feeTx.hash;
+        log("Comisión confirmada.");
+      }
+
+      setMessage("Pidiendo vale firmado…", "ok");
+      const response = await fetch("/api/mining/voucher", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: state.account,
+          peerId: state.account,
+          nonce,
+          reportHash,
+          units,
+          paymentTxHash,
+          referrer: state.referrer || undefined,
+        }),
+      });
+      const voucher = await response.json();
+      if (!response.ok) {
+        setMessage(voucher.error || "HTTP " + response.status, "error");
+        log("ERROR: " + (voucher.error || response.status));
+        return;
+      }
+      log(
+        "Vale firmado recibido. Caduca en " +
+          Math.max(0, voucher.deadline - Math.floor(Date.now() / 1000)) +
+          " s."
+      );
+      if (voucher.referralCreditPol) {
+        log("Crédito de referido registrado: " + voucher.referralCreditPol + " POL.");
+      }
+
+      setMessage("Firmando el cobro en MetaMask…", "ok");
+      let tx;
+      if (config.version === 2) {
+        tx = await contract.claimMiningReward(
+          reportHash,
+          units.relay,
+          units.store,
+          units.uptime,
+          units.call,
+          units.reputation,
+          voucher.referrer || ethers.ZeroAddress,
+          voucher.deadline,
+          voucher.signature
+        );
+      } else {
+        tx = await contract.claimMiningReward(
+          reportHash,
+          units.relay,
+          units.store,
+          units.uptime,
+          units.call,
+          units.reputation,
+          voucher.deadline,
+          voucher.signature
+        );
+      }
       log("Transacción enviada: " + tx.hash);
       setMessage("Esperando confirmación en Polygon…", "ok");
 
@@ -379,6 +554,8 @@
       for (const name of UNIT_NAMES) $(name).value = "0";
       await refreshOnChain();
       await refreshEstimate();
+      await refreshStats();
+      await refreshReferral();
     } catch (error) {
       showError(error);
     }
@@ -405,6 +582,19 @@
     }
   }
 
+  async function copyReferral() {
+    const link = $("referralLink").value;
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      $("referralLink").select();
+      document.execCommand("copy");
+    }
+    setMessage("Link de referido copiado.", "ok");
+    log("Link copiado: " + link);
+  }
+
   async function init() {
     if (typeof ethers === "undefined") {
       $("statusText").textContent = "No se pudo cargar ethers";
@@ -412,6 +602,8 @@
       setMessage("No se pudo cargar la librería ethers desde el CDN.", "error");
       return;
     }
+
+    parseReferrer();
 
     $("connectBtn").addEventListener("click", connectWallet);
     $("claimBtn").addEventListener("click", claim);
@@ -421,11 +613,14 @@
       refreshEstimate();
     });
     $("importBtn").addEventListener("click", importToken);
+    $("copyRefBtn").addEventListener("click", copyReferral);
     $("refreshBtn").addEventListener("click", async () => {
       try {
         await loadConfig();
         await refreshOnChain();
         await refreshEstimate();
+        await refreshStats();
+        await refreshReferral();
       } catch (error) {
         showError(error);
       }
@@ -436,6 +631,8 @@
       await loadConfig();
       await refreshOnChain();
       await refreshEstimate();
+      await refreshStats();
+      await refreshReferral();
     } catch (error) {
       showError(error);
     }

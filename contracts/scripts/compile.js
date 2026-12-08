@@ -4,10 +4,12 @@ const path = require("path");
 const solc = require("solc");
 
 const root = path.join(__dirname, "..");
-const sourcePath = path.join(root, "src", "PayeerNexusToken.sol");
 const artifactDir = path.join(root, "artifacts");
-const artifactPath = path.join(artifactDir, "PayeerNexusToken.json");
-const TOKEN_NAME = "payeer nexus"; // keep in sync with the ERC20 constructor
+const CONTRACTS = [
+  { name: "PayeerNexusToken", source: "src/PayeerNexusToken.sol" },
+  { name: "PayeerNexusTokenV2", source: "src/PayeerNexusTokenV2.sol" },
+];
+const TOKEN_NAME = "payeer nexus";
 
 function resolveImport(importPath) {
   const candidates = [
@@ -22,11 +24,14 @@ function resolveImport(importPath) {
   return { error: "File not found: " + importPath };
 }
 
+const sources = {};
+for (const contract of CONTRACTS) {
+  sources[contract.source] = { content: fs.readFileSync(path.join(root, contract.source), "utf8") };
+}
+
 const input = {
   language: "Solidity",
-  sources: {
-    "src/PayeerNexusToken.sol": { content: fs.readFileSync(sourcePath, "utf8") },
-  },
+  sources,
   settings: {
     optimizer: { enabled: true, runs: 200 },
     viaIR: true,
@@ -50,35 +55,38 @@ if (errors.length) {
   process.exit(1);
 }
 
-const contract = output.contracts["src/PayeerNexusToken.sol"].PayeerNexusToken;
-const bytecode = "0x" + contract.evm.bytecode.object;
-const deployedBytecode = "0x" + contract.evm.deployedBytecode.object;
-
 const nameHex = Buffer.from(TOKEN_NAME, "utf8").toString("hex");
-if (!bytecode.toLowerCase().includes(nameHex)) {
-  console.error("The token name is not present in the creation bytecode.");
-  process.exit(1);
+for (const { name, source } of CONTRACTS) {
+  const contract = output.contracts[source][name];
+  if (!contract) {
+    console.error("Missing compiled contract: " + name);
+    process.exit(1);
+  }
+  const bytecode = "0x" + contract.evm.bytecode.object;
+  const deployedBytecode = "0x" + contract.evm.deployedBytecode.object;
+  if (!bytecode.toLowerCase().includes(nameHex)) {
+    console.error("The token name is not present in the creation bytecode of " + name);
+    process.exit(1);
+  }
+  const artifactPath = path.join(artifactDir, name + ".json");
+  fs.mkdirSync(artifactDir, { recursive: true });
+  fs.writeFileSync(
+    artifactPath,
+    JSON.stringify(
+      {
+        contractName: name,
+        compiler: solc.version(),
+        source,
+        abi: contract.abi,
+        bytecode,
+        deployedBytecode,
+      },
+      null,
+      2
+    )
+  );
+  console.log("Artifact:", artifactPath);
+  console.log("Creation bytecode bytes:", (bytecode.length - 2) / 2);
+  console.log("Deployed bytecode bytes:", (deployedBytecode.length - 2) / 2);
 }
-
-fs.mkdirSync(artifactDir, { recursive: true });
-fs.writeFileSync(
-  artifactPath,
-  JSON.stringify(
-    {
-      contractName: "PayeerNexusToken",
-      compiler: solc.version(),
-      source: "src/PayeerNexusToken.sol",
-      abi: contract.abi,
-      bytecode,
-      deployedBytecode,
-    },
-    null,
-    2
-  )
-);
-
-console.log("Artifact:", artifactPath);
 console.log("Compiler:", solc.version());
-console.log("Creation bytecode bytes:", (bytecode.length - 2) / 2);
-console.log("Deployed bytecode bytes:", (deployedBytecode.length - 2) / 2);
-console.log("Name found in creation bytecode:", bytecode.toLowerCase().includes(nameHex));

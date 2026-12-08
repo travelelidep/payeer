@@ -108,5 +108,103 @@ export function signVoucher(
 
 export function verifyVoucher(config: MiningConfig, voucher: Voucher): boolean {
   const digest = voucherDigest(config, voucher.user, voucher.reportHash, voucher.units, voucher.deadline);
-  return recoverAddress(digest, voucher.signature).toLowerCase() === config.reportSignerAddress.toLowerCase();
+  return (
+    recoverAddress(digest, voucher.signature).toLowerCase() ===
+    config.reportSignerAddress.toLowerCase()
+  );
+}
+
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+
+export interface VoucherV2 extends Voucher {
+  version: 2;
+  referrer: string;
+}
+
+export function voucherDigestV2(
+  config: MiningConfig,
+  user: string,
+  referrer: string,
+  reportHash: string,
+  units: MiningUnits,
+  deadline: number
+): string {
+  const encoded = AbiCoder.defaultAbiCoder().encode(
+    [
+      "uint256",
+      "address",
+      "address",
+      "address",
+      "bytes32",
+      "uint256",
+      "uint256",
+      "uint256",
+      "uint256",
+      "uint256",
+      "uint256",
+    ],
+    [
+      config.chainId,
+      config.contract,
+      getAddress(user),
+      getAddress(referrer),
+      reportHash,
+      units.relay,
+      units.store,
+      units.uptime,
+      units.call,
+      units.reputation,
+      deadline,
+    ]
+  );
+  return keccak256(encoded);
+}
+
+export function signVoucherV2(
+  config: MiningConfig,
+  params: {
+    user: string;
+    referrer?: string;
+    reportHash: string;
+    units: MiningUnits;
+    deadline?: number;
+  }
+): VoucherV2 {
+  if (!isAddress(params.user)) throw new Error("Invalid user address");
+  if (!isHexString(params.reportHash, 32)) throw new Error("Invalid report hash");
+
+  const user = getAddress(params.user);
+  const candidate =
+    params.referrer && isAddress(params.referrer) ? getAddress(params.referrer) : ZERO_ADDRESS;
+  const referrer = candidate.toLowerCase() === user.toLowerCase() ? ZERO_ADDRESS : candidate;
+  const deadline = params.deadline ?? Math.floor(Date.now() / 1000) + config.voucherTtlSeconds;
+  const digest = voucherDigestV2(config, user, referrer, params.reportHash, params.units, deadline);
+  const signature = new Wallet(config.reportSignerKey).signingKey.sign(digest).serialized;
+
+  return {
+    chainId: config.chainId,
+    contract: config.contract,
+    user,
+    referrer,
+    reportHash: params.reportHash,
+    units: params.units,
+    deadline,
+    signature,
+    version: 2,
+  };
+}
+
+export function verifyVoucherV2(config: MiningConfig, voucher: VoucherV2): boolean {
+  const digest = voucherDigestV2(
+    config,
+    voucher.user,
+    voucher.referrer,
+    voucher.reportHash,
+    voucher.units,
+    voucher.deadline
+  );
+  return (
+    recoverAddress(digest, voucher.signature).toLowerCase() ===
+    config.reportSignerAddress.toLowerCase()
+  );
 }

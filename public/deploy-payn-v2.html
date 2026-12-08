@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAYEER // Desplegar PAYN v2</title>
+  <style>
+    :root {
+      --bg: #F5F8FD; --panel: #FFFFFF; --border: #D4DCE8;
+      --blue: #005E9F; --cyan: #0095E8; --emerald: #15803D;
+      --red: #B91C1C; --text: #141A22; --muted: #5B6675;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px 60px; }
+    .container { max-width: 820px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .logo { font-size: 1.4rem; font-weight: 800; color: var(--blue); letter-spacing: 1px; }
+    .logo span { color: var(--cyan); }
+    a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: 0 10px 30px rgba(20,26,34,.06); }
+    h1 { font-size: 1.35rem; margin-bottom: 8px; }
+    p, small { color: var(--muted); }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: .9rem; }
+    .kv:last-child { border-bottom: 0; }
+    .kv strong { text-align: right; overflow-wrap: anywhere; }
+    .mono { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; }
+    button { border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 10px; padding: 11px 15px; font-weight: 700; cursor: pointer; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.green { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .warn { margin-top: 14px; padding: 12px; border-radius: 10px; background: #FFF8E7; border: 1px solid #F2D08A; color: #6B4A00; font-size: .82rem; }
+    .error { color: var(--red); font-weight: 600; }
+    .ok { color: var(--emerald); font-weight: 600; }
+    pre { margin-top: 14px; background: #0F172A; color: #D7E2F0; padding: 12px; border-radius: 10px; font-size: .78rem; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; }
+    .result { margin-top: 14px; padding: 12px; border-radius: 10px; background: #ECFDF5; border: 1px solid #A7F3D0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">PAYEER <span>// NEXUS v2</span></div>
+      <a href="/mining">← Minería</a>
+    </header>
+
+    <section class="card">
+      <h1>Desplegar PAYN v2 en Polygon</h1>
+      <p>Token con split on-chain: <strong>90% usuario · 5% owner · 5% referido</strong>. El owner recibe <strong>100.000 PAYN</strong> al desplegar y el pool de minería es <strong>900.000 PAYN</strong>.</p>
+
+      <div class="kv"><span>Red</span><strong id="chain">—</strong></div>
+      <div class="kv"><span>Owner / deployer</span><strong id="account" class="mono">No conectada</strong></div>
+      <div class="kv"><span>Report signer</span><strong class="mono">0x7801162BD07A5f14a23ea7FCbF3AcE49077a46bF</strong></div>
+      <div class="kv"><span>Supply total</span><strong>1.000.000 PAYN</strong></div>
+      <div class="kv"><span>Owner allocation</span><strong>100.000 PAYN</strong></div>
+      <div class="kv"><span>Mining pool</span><strong>900.000 PAYN</strong></div>
+      <div class="kv"><span>Máx. por cobro</span><strong>1.000 PAYN</strong></div>
+      <div class="kv"><span>Cooldown</span><strong>3.600 s</strong></div>
+      <div class="kv"><span>Tope anual</span><strong>100.000 PAYN</strong></div>
+
+      <div class="warn">
+        Esto despliega un token <strong>nuevo</strong> (v2). El contrato v1 y su pool no se migran
+        automáticamente. El gas de despliegue ronda <strong>0,6 POL</strong>. Revisa la tokenomics
+        antes de firmar: el owner recibe el 10% del supply y el 5% de cada cobro; el referido recibe
+        el 5%; el usuario recibe el 90%.
+      </div>
+
+      <div class="row">
+        <button class="primary" id="connectBtn">Conectar MetaMask</button>
+        <button class="green" id="deployBtn" disabled>Desplegar PAYN v2</button>
+        <button id="copyBtn" disabled>Copiar dirección</button>
+      </div>
+
+      <div id="status" style="margin-top:12px"></div>
+      <div id="result" class="result" style="display:none"></div>
+      <pre id="log">Esperando conexión…</pre>
+    </section>
+  </div>
+
+  <script>
+    window.process = window.process || { env: { NODE_ENV: 'production' } };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+      const state = { account: null, provider: null, signer: null, artifact: null, address: null };
+
+      function log(message) {
+        const line = "[" + new Date().toLocaleTimeString() + "] " + message;
+        $("log").textContent = line + "\n" + $("log").textContent;
+      }
+
+      function setStatus(text, kind) {
+        $("status").textContent = text || "";
+        $("status").className = kind || "";
+      }
+
+      async function loadArtifact() {
+        const response = await fetch("/PayeerNexusTokenV2.json");
+        if (!response.ok) throw new Error("No se pudo cargar el artefacto v2 (HTTP " + response.status + ")");
+        state.artifact = await response.json();
+      }
+
+      async function ensurePolygon() {
+        const target = "0x89";
+        const current = await state.provider.request({ method: "eth_chainId" });
+        if (String(current).toLowerCase() === target) return;
+        try {
+          await state.provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: target }] });
+        } catch (error) {
+          if (error.code === 4902 || error.code === -32603) {
+            await state.provider.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: target,
+                chainName: "Polygon",
+                nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+                rpcUrls: ["https://polygon-bor-rpc.publicnode.com"],
+                blockExplorerUrls: ["https://polygonscan.com"],
+              }],
+            });
+            return;
+          }
+          throw error;
+        }
+      }
+
+      async function connect() {
+        try {
+          setStatus("");
+          if (!window.ethereum) throw new Error("No se detectó MetaMask.");
+          await loadArtifact();
+          const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+          if (!accounts || !accounts[0]) throw new Error("MetaMask no devolvió ninguna cuenta.");
+          state.provider = window.ethereum;
+          state.account = accounts[0];
+          state.signer = await new ethers.BrowserProvider(state.provider).getSigner();
+          await ensurePolygon();
+          $("account").textContent = state.account;
+          $("chain").textContent = "Polygon (137)";
+          $("connectBtn").textContent = state.account.slice(0, 6) + "…" + state.account.slice(-4);
+          $("deployBtn").disabled = false;
+          log("Conectado: " + state.account);
+          setStatus("Listo para desplegar. Revisa la tokenomics y firma en MetaMask.", "ok");
+        } catch (error) {
+          const message = (error && (error.shortMessage || error.message)) || String(error);
+          setStatus(message, "error");
+          log("ERROR: " + message);
+        }
+      }
+
+      async function deploy() {
+        try {
+          if (!state.signer) throw new Error("Conecta MetaMask primero.");
+          $("deployBtn").disabled = true;
+          setStatus("Enviando despliegue a Polygon…", "ok");
+          const factory = new ethers.ContractFactory(state.artifact.abi, state.artifact.bytecode, state.signer);
+          const contract = await factory.deploy(
+            state.account,
+            "0x7801162BD07A5f14a23ea7FCbF3AcE49077a46bF",
+            ethers.parseEther("1000000"),
+            ethers.parseEther("100000"),
+            31536000,
+            1000000000000000n,
+            ethers.parseEther("100000"),
+            ethers.parseEther("1000"),
+            3600
+          );
+          log("Tx de despliegue: " + contract.deploymentTransaction().hash);
+          setStatus("Esperando confirmación en Polygon…", "ok");
+          await contract.waitForDeployment();
+          state.address = await contract.getAddress();
+          $("copyBtn").disabled = false;
+          $("result").style.display = "block";
+          $("result").innerHTML =
+            "<strong>PAYN v2 desplegado</strong><br>" +
+            '<span class="mono">' + state.address + "</span><br>" +
+            '<a href="https://polygonscan.com/address/' + state.address + '" target="_blank" rel="noreferrer">Ver en Polygonscan</a>';
+          setStatus("Desplegado. Copia la dirección y actualiza el servidor.", "ok");
+          log("Contrato v2: " + state.address);
+        } catch (error) {
+          const message = (error && (error.shortMessage || error.message)) || String(error);
+          setStatus(message, "error");
+          log("ERROR: " + message);
+          $("deployBtn").disabled = false;
+        }
+      }
+
+      async function copyAddress() {
+        if (!state.address) return;
+        try { await navigator.clipboard.writeText(state.address); }
+        catch { /* ignore */ }
+        setStatus("Dirección copiada.", "ok");
+      }
+
+      $("connectBtn").addEventListener("click", connect);
+      $("deployBtn").addEventListener("click", deploy);
+      $("copyBtn").addEventListener("click", copyAddress);
+    })();
+  </script>
+</body>
+</html>

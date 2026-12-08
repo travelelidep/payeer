@@ -15,9 +15,19 @@ import {
   isDemoMode
 } from "./handlers.js";
 import { CreatePaymentIntentParams, PaymentProvider } from "../core/types.js";
-import { isAddress, isHexString } from "ethers";
+import { formatEther, getAddress, isAddress, isHexString } from "ethers";
 import { MINING_WEIGHTS, getMiningConfig, isAllowedMiningUser } from "../mining/config.js";
-import { reportHashFor, scoreOf, signVoucher, validateUnits } from "../mining/voucher.js";
+import { getMiningFeeConfig, isFreeMiningUser, referralCreditWei } from "../mining/fees.js";
+import {
+  checkClaimEligibility,
+  getMiningProvider,
+  getMiningStats,
+  getReferralCredit,
+  recordFeePaid,
+  recordReferralCredit,
+  verifyMiningPayment,
+} from "../mining/payments.js";
+import { reportHashFor, scoreOf, signVoucher, signVoucherV2, validateUnits } from "../mining/voucher.js";
 
 const PORT = parseInt(process.env.PORT || "3000");
 const API_KEY = process.env.API_KEY;
@@ -91,7 +101,7 @@ function getWebhookSignature(req: IncomingMessage, provider: PaymentProvider): s
 }
 
 async function handleRequest(req: IncomingMessage, res: ServerResponse) {
-  const { pathname } = parse(req.url || "", true);
+  const { pathname, query } = parse(req.url || "", true);
   const method = req.method;
 
   try {
@@ -106,6 +116,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/mining": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.html": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.js": { file: "mining.js", type: "application/javascript; charset=utf-8" },
+      "/deploy-payn-v2": { file: "deploy-payn-v2.html", type: "text/html; charset=utf-8" },
+      "/deploy-payn-v2.html": { file: "deploy-payn-v2.html", type: "text/html; charset=utf-8" },
+      "/PayeerNexusTokenV2.json": { file: "PayeerNexusTokenV2.json", type: "application/json; charset=utf-8" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {
@@ -118,6 +131,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     if (pathname === "/api/mining/config" && method === "GET") {
       const config = getMiningConfig();
       const chainId = Number(process.env.CHAIN_ID || 137);
+      const feeConfig = getMiningFeeConfig();
+      const user = typeof query.user === "string" ? query.user : "";
+      const free = feeConfig ? Boolean(user && isAddress(user) && isFreeMiningUser(user)) : true;
       return sendJson(res, 200, {
         configured: Boolean(config),
         chainId: config?.chainId ?? (Number.isInteger(chainId) ? chainId : 137),
@@ -126,7 +142,34 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         weights: MINING_WEIGHTS,
         rewardFactor: config?.rewardFactor ?? process.env.REWARD_FACTOR ?? "1000000000000000",
         voucherTtlSeconds: config?.voucherTtlSeconds ?? 600,
+        version: config?.version ?? 1,
+        split: config?.version === 2 ? { ownerBps: 500, referralBps: 500 } : null,
+        owner: process.env.MINING_OWNER_ADDRESS || null,
+        fee: feeConfig
+          ? {
+              enabled: true,
+              amountPol: feeConfig.feePol,
+              recipient: feeConfig.recipient,
+              referralShareBps: feeConfig.referralShareBps,
+              free,
+            }
+          : { enabled: false, free: true },
       });
+    }
+
+    if (pathname === "/api/mining/eligibility" && method === "GET") {
+      const config = getMiningConfig();
+      if (!config) {
+        return sendJson(res, 503, { error: "La minería on-chain no está configurada" });
+      }
+      const user = typeof query.user === "string" ? query.user : "";
+      const reportHash = typeof query.reportHash === "string" ? query.reportHash : "";
+      if (!isAddress(user) || !isHexString(reportHash, 32)) {
+        return sendJson(res, 400, { error: "Parámetros inválidos" });
+      }
+      const provider = getMiningProvider();
+      const eligibility = await checkClaimEligibility(provider, config.contract, user, reportHash);
+      return sendJson(res, eligibility.ok ? 200 : 409, eligibility);
     }
 
     // Signed mining voucher (public, rate limited)
@@ -157,6 +200,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         return sendJson(res, 403, { error: "La minería está restringida a la wallet autorizada" });
       }
 
+      const referrerRaw = typeof body.referrer === "string" ? body.referrer.trim() : "";
+      if (referrerRaw && !isAddress(referrerRaw)) {
+        return sendJson(res, 400, { error: "Dirección de referido inválida" });
+      }
+      const referrer =
+        referrerRaw && referrerRaw.toLowerCase() !== body.user.toLowerCase() ? referrerRaw : "";
+
       const units = validateUnits(body.units ?? body);
       if (!units) {
         return sendJson(res, 400, { error: "Unidades inválidas" });
@@ -173,14 +223,90 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         return sendJson(res, 400, { error: "reportHash inválido" });
       }
 
+      const feeConfig = getMiningFeeConfig();
+      const free = feeConfig ? isFreeMiningUser(body.user) : true;
+      let referralCreditPol: string | null = null;
+
+      if (feeConfig && !free) {
+        const paymentTxHash = body.paymentTxHash;
+        if (typeof paymentTxHash !== "string" || !paymentTxHash) {
+          return sendJson(res, 402, {
+            error: `Se requiere el pago de la comisión de minería (${feeConfig.feePol} POL)`,
+            fee: { amountPol: feeConfig.feePol, recipient: feeConfig.recipient },
+          });
+        }
+
+        const provider = getMiningProvider();
+        const eligibility = await checkClaimEligibility(provider, config.contract, body.user, reportHash);
+        if (!eligibility.ok) {
+          return sendJson(res, 409, { error: eligibility.error });
+        }
+
+        const payment = await verifyMiningPayment(provider, paymentTxHash, body.user, feeConfig);
+        if (!payment.ok) {
+          return sendJson(res, 402, {
+            error: payment.error,
+            fee: { amountPol: feeConfig.feePol, recipient: feeConfig.recipient },
+          });
+        }
+        recordFeePaid(feeConfig.feeWei);
+
+        if (referrer) {
+          const credit = referralCreditWei(feeConfig.feeWei, feeConfig.referralShareBps);
+          recordReferralCredit(referrer, credit);
+          referralCreditPol = formatEther(credit);
+        }
+      }
+
       try {
-        const voucher = signVoucher(config, { user: body.user, reportHash, units });
-        return sendJson(res, 200, { ...voucher, score: scoreOf(units) });
+        const voucher =
+          config.version === 2
+            ? signVoucherV2(config, {
+                user: body.user,
+                referrer: referrer || undefined,
+                reportHash,
+                units,
+              })
+            : signVoucher(config, { user: body.user, reportHash, units });
+        return sendJson(res, 200, {
+          ...voucher,
+          version: config.version,
+          score: scoreOf(units),
+          fee: feeConfig
+            ? {
+                enabled: true,
+                free,
+                amountPol: feeConfig.feePol,
+                recipient: feeConfig.recipient,
+                referralShareBps: feeConfig.referralShareBps,
+              }
+            : { enabled: false, free: true },
+          referralCreditPol,
+        });
       } catch (error) {
         return sendJson(res, 400, {
           error: error instanceof Error ? error.message : "Voucher inválido",
         });
       }
+    }
+
+    if (pathname === "/api/mining/referrals" && method === "GET") {
+      const address = typeof query.address === "string" ? query.address : "";
+      if (!isAddress(address)) {
+        return sendJson(res, 400, { error: "Dirección inválida" });
+      }
+      return sendJson(res, 200, {
+        address: getAddress(address),
+        pendingPol: formatEther(getReferralCredit(address)),
+      });
+    }
+
+    if (pathname === "/api/mining/stats" && method === "GET") {
+      const stats = getMiningStats();
+      return sendJson(res, 200, {
+        totalFeesPol: formatEther(stats.totalFeesWei),
+        paidClaims: stats.paidClaims,
+      });
     }
 
     // Health check

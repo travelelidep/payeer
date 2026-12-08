@@ -26,6 +26,7 @@ export interface MiningConfig {
   voucherTtlSeconds: number;
   rewardFactor: string;
   weights: typeof MINING_WEIGHTS;
+  version: 1 | 2;
 }
 
 function positiveInt(value: string | undefined, fallback: number): number {
@@ -48,6 +49,7 @@ export function getMiningConfig(): MiningConfig | null {
   try {
     BigInt(rewardFactor);
     const wallet = new Wallet(reportSignerKey);
+    const version = Number(process.env.MINING_CONTRACT_VERSION) === 2 ? 2 : 1;
     return {
       chainId: positiveInt(process.env.CHAIN_ID, 137),
       contract: getAddress(contract),
@@ -56,6 +58,7 @@ export function getMiningConfig(): MiningConfig | null {
       voucherTtlSeconds: positiveInt(process.env.VOUCHER_TTL_SECONDS, 600),
       rewardFactor,
       weights: MINING_WEIGHTS,
+      version,
     };
   } catch {
     return null;

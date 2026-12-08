@@ -178,8 +178,49 @@ MINING_CONTRACT=0x...            # dirección devuelta por deploy-token.js
 REPORT_SIGNER_KEY=0x...          # clave privada del oráculo (solo servidor)
 VOUCHER_TTL_SECONDS=600
 REWARD_FACTOR=1000000000000000
-MINING_ALLOWED_USER=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # opcional: solo esta wallet recibe vales
+MINING_FEE_RECIPIENT=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # recibe la comisión en POL
+MINING_FEE_POL=0.02              # comisión por cobro (0 = gratis)
+REFERRAL_SHARE_BPS=2000          # 20% del fee para el referido
+MINING_FREE_USERS=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # wallets exentas (owner)
+MINING_FEE_CONFIRMATIONS=1
+# MINING_ALLOWED_USER=0x...      # opcional: allowlist; vacío = minería pública
 ```
+
+### PAYN v2 (split on-chain)
+
+El contrato v1 es inmutable y no reparte comisión ni referido. Para el modelo
+"todos ganamos" se añadió `PayeerNexusTokenV2`:
+
+- Supply: 1.000.000 PAYN.
+- Owner: 100.000 PAYN al desplegar (10%).
+- Pool de minería: 900.000 PAYN (90%).
+- Cada cobro: 90% usuario, 5% owner, 5% referido. Sin referido: 95% usuario, 5% owner.
+- Límites: 1.000 PAYN por cobro, 1 hora de cooldown, 100.000 PAYN/año y halving anual.
+- El owner también puede minar; sin referido recibe el 95% como usuario + 5% como owner.
+
+Despliegue: `public/deploy-payn-v2.html` (temporal). Tras desplegar, actualiza:
+
+```
+MINING_CONTRACT=<nueva dirección>
+MINING_CONTRACT_VERSION=2
+MINING_OWNER_ADDRESS=0xb8AE095350e8B141204b4bD61894be08EFed54fc
+MINING_FEE_RECIPIENT=          # vacío: sin fee off-chain para no duplicar
+```
+
+El contrato v1 queda deprecado; su pool no se migra automáticamente.
+
+### Minería pública, comisión y referidos
+
+- Cualquier wallet puede pedir un vale y cobrar PAYN.
+- Cada cobro paga una comisión de `MINING_FEE_POL` POL a `MINING_FEE_RECIPIENT`
+  (tu MetaMask). El owner está exento vía `MINING_FREE_USERS`.
+- El referido recibe `REFERRAL_SHARE_BPS` del fee como crédito en POL. Los créditos
+  se acumulan en `/api/mining/referrals?address=...`; en esta primera versión el
+  owner los paga manualmente. Para pago automático hace falta un splitter on-chain.
+- Límites: 1.000 PAYN por cobro, 1 hora de cooldown, 100.000 PAYN/año y halving
+  anual.
+- PAYN no es dinero: su valor depende de que exista mercado/liquidez. La comisión
+  en POL es el ingreso real del owner; el 2% del dashboard sigue siendo simulado.
 
 Endpoints públicos:
 
