@@ -116,9 +116,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/mining": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.html": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.js": { file: "mining.js", type: "application/javascript; charset=utf-8" },
-      "/deploy-payn-v2": { file: "deploy-payn-v2.html", type: "text/html; charset=utf-8" },
-      "/deploy-payn-v2.html": { file: "deploy-payn-v2.html", type: "text/html; charset=utf-8" },
-      "/PayeerNexusTokenV2.json": { file: "PayeerNexusTokenV2.json", type: "application/json; charset=utf-8" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {

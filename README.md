@@ -278,27 +278,29 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
 
 ### Estado de verificación
 
-- `npm test`: **27/27** (incluye 8 pruebas de vales).
-- `forge test`: **22/22** (15 del token + 7 del gateway).
-- E2E local en `chainId 137`: metadatos, digest, firma, cobro real y anti-replay OK.
-- Relé: `/api/mining/config` responde `configured:true`; el vale recupera al
-  `reportSigner`; sin configuración responde 503.
-- **Desplegado en Polygon mainnet**: `0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`.
+- `npm test`: **35/35**.
+- `forge test`: **37/37** (15 del token v1 + 15 del token v2 + 7 del gateway).
+- Vales v2 verificados contra el contrato desplegado: la firma recupera al
+  `reportSigner`; cobro real simulado en fork de Polygon con split 90/5/5 OK.
+- Relé: `/api/mining/config` responde `version:2`, `split` 5%/5% y `fee.enabled:false`.
+- **Contrato activo en Polygon mainnet**: `0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a` (v2).
 
-### Despliegue actual (Polygon mainnet)
+### Despliegue actual (Polygon mainnet, v2)
 
-- Contrato: `0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`
-- Transacción: `0x771f07ed12dac6991ddb57517f6e3f58ea1b377c199ead6ce52dc3c8d0cb9447`
-- Bloque: `98674269`
+- Contrato: `0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a`
+- Transacción: `0x45bff3c8b512aa49b577845201ffc55185ace93e38f9f0c9dad8b0ff80da970e`
+- Bloque: `98676988`
 - Owner: `0xb8AE095350e8B141204b4bD61894be08EFed54fc`
 - Report signer: `0x7801162BD07A5f14a23ea7FCbF3AcE49077a46bF`
-- Gas usado: `1.777.889`; coste: `0,57381367475 POL` a `322,75 gwei`
+- Gas usado: `1.856.317`; coste: `0,6005185495 POL` a `323,5 gwei`
 - Estado on-chain: `name=payeer nexus`, `symbol=payn`, `decimals=18`,
-  `rewardPool=1.000.000 PAYN`, `paused=false`.
-- Voucher de prueba verificado contra el contrato desplegado: firma recuperada al
-  `reportSigner`, `staticCall` aceptado y cuenta distinta rechazada.
-- Pendiente: verificar el código en Polygonscan (requiere `POLYGONSCAN_API_KEY`) y
-  revisión de seguridad/tokenomics antes de dar valor real al token.
+  `totalSupply=1.000.000 PAYN`, `owner balance=100.000 PAYN`,
+  `rewardPool=900.000 PAYN`, `paused=false`.
+- Split por cobro: 90% usuario, 5% owner, 5% referido; sin referido 95%/5%.
+- v1 (`0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`) queda deprecado; su pool de
+  1.000.000 PAYN no se migra.
+- Pendiente: verificar el código v2 en Polygonscan (requiere `POLYGONSCAN_API_KEY`)
+  y revisión de seguridad/tokenomics antes de dar valor real al token.
 
 ## Project Structure
 

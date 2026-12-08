@@ -142,6 +142,9 @@
         : ownerBps / 100 + "% on-chain";
       $("statsSplit").textContent =
         ownerBps / 100 + "% owner + " + referralBps / 100 + "% referido";
+      $("statsFees").textContent = "—";
+      $("statsClaims").textContent = "—";
+      $("referralPending").textContent = referralBps / 100 + "% por cobro";
       const isOwner =
         config.owner && state.account && config.owner.toLowerCase() === state.account.toLowerCase();
       $("ownerBadge").style.display = isOwner ? "inline-block" : "none";
@@ -262,6 +265,12 @@
   }
 
   async function refreshStats() {
+    const config = state.config || {};
+    if (config.split) {
+      $("statsFees").textContent = "—";
+      $("statsClaims").textContent = "—";
+      return;
+    }
     try {
       const response = await fetch("/api/mining/stats");
       if (!response.ok) return;
@@ -282,6 +291,11 @@
     }
     $("referralLink").value = location.origin + "/mining?ref=" + state.account;
     $("copyRefBtn").disabled = false;
+    if (state.config && state.config.split) {
+      const bps = Number(state.config.split.referralBps) || 500;
+      $("referralPending").textContent = bps / 100 + "% por cobro";
+      return;
+    }
     try {
       const response = await fetch(
         "/api/mining/referrals?address=" + encodeURIComponent(state.account)
