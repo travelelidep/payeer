@@ -244,11 +244,11 @@ Endpoints públicos:
 - `POST /api/mining/voucher` → valida dirección/unidades, firma y devuelve el vale.
   Si falta `MINING_CONTRACT` o `REPORT_SIGNER_KEY`, responde **503**.
 
-La interfaz está en `http://localhost:3000/mining`. Para conectar desde Chrome/Safari
-móvil sin abrir la app dentro de MetaMask, pon un Project ID gratuito de
+La interfaz está en `http://localhost:3000/mining`. Si no hay proveedor inyectado,
+la página usa el MetaMask SDK: abre MetaMask para confirmar y vuelve automáticamente
+a Payeer, sin redirigir la pestaña. Opcionalmente puedes configurar un Project ID de
 [Reown](https://cloud.reown.com) en `<meta name="walletconnect-project-id">` de
-`public/mining.html`. Sin ese ID, la página usa el proveedor inyectado y el enlace
-directo a MetaMask.
+`public/mining.html` para usar WalletConnect con otras wallets.
 
 ### Prueba de extremo a extremo
 

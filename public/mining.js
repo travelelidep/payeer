@@ -80,6 +80,9 @@
     if (code === 4902) {
       return "La red Polygon no está añadida en tu wallet.";
     }
+    if (/Failed to fetch dynamically imported module|Importing a module script failed|NetworkError/i.test(message)) {
+      return "No se pudo cargar MetaMask. Revisa tu conexión e inténtalo de nuevo.";
+    }
     return "No se pudo completar la operación.";
   }
 
@@ -341,8 +344,10 @@
     }
   }
 
-  async function connectInjected(provider) {
-    const accounts = await provider.request({ method: "eth_requestAccounts" });
+  async function connectInjected(provider, preloadedAccounts) {
+    const accounts = preloadedAccounts?.length
+      ? preloadedAccounts
+      : await provider.request({ method: "eth_requestAccounts" });
     if (!accounts || !accounts[0]) throw new Error("La wallet no devolvió ninguna cuenta.");
 
     state.rawProvider = provider;
@@ -394,23 +399,39 @@
     await connectInjected(provider);
   }
 
+  async function connectMetaMaskSDK() {
+    setMessage("Cargando conexión segura con MetaMask…", "ok");
+    const mod = await import("https://esm.sh/@metamask/sdk@0.34.0?bundle");
+    const MetaMaskSDK = mod.MetaMaskSDK || mod.default;
+    if (!MetaMaskSDK) throw new Error("MetaMask SDK no está disponible.");
+
+    const sdk = new MetaMaskSDK({
+      dappMetadata: {
+        name: "Payeer Nexus",
+        url: location.origin,
+      },
+      readonlyRPCMap: { "0x89": "https://polygon-bor-rpc.publicnode.com" },
+      extensionOnly: false,
+      checkInstallationImmediately: false,
+      useDeeplink: true,
+      headless: false,
+      enableAnalytics: false,
+    });
+
+    setMessage("Confirma la conexión en MetaMask. Volverás automáticamente a Payeer.", "ok");
+    const accounts = await sdk.connect();
+    const provider = sdk.getProvider();
+    if (!provider) throw new Error("MetaMask no devolvió un proveedor.");
+    await connectInjected(provider, accounts);
+  }
+
   async function connectWallet() {
     try {
       setMessage("");
       const injected = window.ethereum || window.BinanceChain;
       if (injected) return await connectInjected(injected);
       if (WC_PROJECT_ID) return await connectWalletConnect();
-
-      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        const target = "https://metamask.app.link/dapp/" + location.host + location.pathname;
-        log("Abriendo MetaMask: " + target);
-        location.href = target;
-        return;
-      }
-
-      throw new Error(
-        "No se detectó MetaMask. Instala la extensión o abre esta página desde el navegador de MetaMask."
-      );
+      return await connectMetaMaskSDK();
     } catch (error) {
       showError(error);
     }

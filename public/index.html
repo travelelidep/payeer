@@ -443,31 +443,55 @@
     }
     document.getElementById('swapAmount').addEventListener('input', updateSwap);
 
+    async function connectMetaMaskSDK() {
+      const mod = await import("https://esm.sh/@metamask/sdk@0.34.0?bundle");
+      const MetaMaskSDK = mod.MetaMaskSDK || mod.default;
+      if (!MetaMaskSDK) throw new Error("MetaMask SDK no está disponible.");
+      const sdk = new MetaMaskSDK({
+        dappMetadata: { name: "Payeer", url: window.location.origin },
+        readonlyRPCMap: { "0x89": "https://polygon-bor-rpc.publicnode.com" },
+        extensionOnly: false,
+        checkInstallationImmediately: false,
+        useDeeplink: true,
+        headless: false,
+        enableAnalytics: false,
+      });
+      const accounts = await sdk.connect();
+      return { provider: sdk.getProvider(), accounts };
+    }
+
     // Conexión directa a billetera Web3 (MetaMask / EVM)
     document.getElementById('connectWalletBtn').addEventListener('click', async () => {
       const btn = document.getElementById('connectWalletBtn');
-      if (!window.ethereum) {
-        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-        if (isMobile) {
-          if (confirm('¿Abrir en la app de MetaMask para conectar tu billetera?')) {
-            window.location.href = 'https://metamask.app.link/dapp/' + window.location.host;
+      let provider = window.ethereum;
+      let accounts = null;
+
+      if (!provider) {
+        try {
+          const sdk = await connectMetaMaskSDK();
+          provider = sdk.provider;
+          accounts = sdk.accounts;
+          if (!provider) throw new Error("MetaMask no devolvió un proveedor.");
+        } catch (err) {
+          console.error('MetaMask SDK:', err);
+          const manual = prompt('No se pudo abrir MetaMask automáticamente.\nPega tu dirección de billetera (0x...) para usarla en Payeer:');
+          if (manual && manual.trim().startsWith('0x')) {
+            const addr = manual.trim();
+            btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+            btn.style.background = 'var(--emerald)';
+            btn.style.color = '#fff';
+            btn.style.borderColor = 'transparent';
+            document.getElementById('qrData').value = addr;
+            document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
           }
           return;
         }
-        const manual = prompt('No se detectó la extensión MetaMask en este navegador.\nPega tu dirección de billetera (0x...) para usarla en Payeer:');
-        if (manual && manual.trim().startsWith('0x')) {
-          const addr = manual.trim();
-          btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
-          btn.style.background = 'var(--emerald)';
-          btn.style.color = '#fff';
-          btn.style.borderColor = 'transparent';
-          document.getElementById('qrData').value = addr;
-          document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
-        }
-        return;
       }
+
       try {
-        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        if (!accounts || !accounts[0]) {
+          accounts = await provider.request({ method: 'eth_requestAccounts' });
+        }
         const addr = accounts[0];
         btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
         btn.style.background = 'var(--emerald)';
@@ -479,10 +503,10 @@
         document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
 
         // Sugerir cambiar a Polygon PoS (chainId 0x89 = 137)
-        const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+        const chainId = await provider.request({ method: 'eth_chainId' });
         if (chainId !== '0x89') {
           try {
-            await window.ethereum.request({
+            await provider.request({
               method: 'wallet_switchEthereumChain',
               params: [{ chainId: '0x89' }]
             });

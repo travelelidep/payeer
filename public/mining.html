@@ -139,6 +139,7 @@
           <button class="ghost" id="importBtn" disabled>Importar PAYN</button>
         </div>
         <div class="hint">Necesitas POL en Polygon para el gas. El contrato paga los PAYN, no el gas.</div>
+        <div class="hint">Conexión integrada: MetaMask se abre para confirmar y vuelve automáticamente. Si ya estás en el navegador de MetaMask, se conecta al instante.</div>
       </div>
       <div class="hero-stats">
         <div class="stat"><small>Fondo de recompensas</small><strong id="pool">—</strong></div>
@@ -210,6 +211,6 @@
     window.process = window.process || { env: { NODE_ENV: 'production' } };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
-  <script src="/mining.js"></script>
+  <script src="/mining.js?v=2"></script>
 </body>
 </html>
