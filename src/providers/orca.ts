@@ -56,11 +56,23 @@ export class OrcaProvider extends BaseProviderAdapter {
   }
   
   async handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent> {
-    // Orca uses signed webhooks - verify signature
-    // Implementation depends on Orca specific webhook format
+    if (!this.webhookSecret) {
+      throw new Error("OrcaRail webhook secret not configured");
+    }
+    if (!this.verifyHmacSha256(payload, signature, this.webhookSecret, "hex")) {
+      throw new Error("Invalid OrcaRail webhook signature");
+    }
+
+    let data: unknown;
+    try {
+      data = typeof payload === "string" ? JSON.parse(payload) : payload;
+    } catch {
+      throw new Error("Invalid OrcaRail webhook payload");
+    }
+
     return {
-      type: "orca.event",
-      data: payload,
+      type: (data as { type?: string })?.type || "orca.event",
+      data,
       provider: "orca",
       timestamp: new Date(),
     };

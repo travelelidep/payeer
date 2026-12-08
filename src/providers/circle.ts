@@ -16,8 +16,9 @@ interface CirclePaymentIntent {
 export class CircleProvider extends BaseProviderAdapter {
   private client: ReturnType<typeof axios.create>;
   private entitySecret?: string;
+  private webhookSecret?: string;
   
-  constructor(config: { apiKey: string; entitySecret?: string; baseUrl?: string }) {
+  constructor(config: { apiKey: string; entitySecret?: string; webhookSecret?: string; baseUrl?: string }) {
     super("circle");
     this.client = axios.create({
       baseURL: config.baseUrl || "https://api.circle.com/v1/w3s",
@@ -27,6 +28,7 @@ export class CircleProvider extends BaseProviderAdapter {
       },
     });
     this.entitySecret = config.entitySecret;
+    this.webhookSecret = config.webhookSecret;
   }
   
   async createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent> {
@@ -56,9 +58,23 @@ export class CircleProvider extends BaseProviderAdapter {
   }
   
   async handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent> {
+    if (!this.webhookSecret) {
+      throw new Error("Circle webhook secret not configured");
+    }
+    if (!this.verifyHmacSha256(payload, signature, this.webhookSecret, "base64")) {
+      throw new Error("Invalid Circle webhook signature");
+    }
+
+    let data: unknown;
+    try {
+      data = typeof payload === "string" ? JSON.parse(payload) : payload;
+    } catch {
+      throw new Error("Invalid Circle webhook payload");
+    }
+
     return {
-      type: "circle.event",
-      data: payload,
+      type: (data as { type?: string })?.type || "circle.event",
+      data,
       provider: "circle",
       timestamp: new Date(),
     };

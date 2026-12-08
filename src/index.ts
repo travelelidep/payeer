@@ -17,13 +17,10 @@ export function getGateway(): PaymentGateway {
 }
 
 function loadConfig(overrides?: Partial<PaymentGatewayConfig>): PaymentGatewayConfig {
-  const demoMode = (process.env.DEMO_MODE === "true" || overrides?.demoMode) ?? true;
+  // Demo mode is opt-in: only enabled when explicitly requested.
+  const demoMode = overrides?.demoMode ?? process.env.DEMO_MODE === "true";
   
   const providers: PaymentProviderConfig = {
-    mock: {
-      delay: parseInt(process.env.MOCK_DELAY || "100"),
-      shouldSucceed: process.env.MOCK_SHOULD_SUCCEED !== "false",
-    },
     stripe: process.env.STRIPE_SECRET_KEY ? {
       secretKey: process.env.STRIPE_SECRET_KEY,
       publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || "",
@@ -37,19 +34,28 @@ function loadConfig(overrides?: Partial<PaymentGatewayConfig>): PaymentGatewayCo
     circle: process.env.CIRCLE_API_KEY ? {
       apiKey: process.env.CIRCLE_API_KEY,
       entitySecret: process.env.CIRCLE_ENTITY_SECRET,
+      webhookSecret: process.env.CIRCLE_WEBHOOK_SECRET,
       baseUrl: process.env.CIRCLE_BASE_URL,
     } : undefined,
     btcpay: (process.env.BTCPAY_URL && process.env.BTCPAY_API_KEY && process.env.BTCPAY_STORE_ID) ? {
       url: process.env.BTCPAY_URL,
       apiKey: process.env.BTCPAY_API_KEY,
       storeId: process.env.BTCPAY_STORE_ID,
+      webhookSecret: process.env.BTCPAY_WEBHOOK_SECRET,
     } : undefined,
   };
   
-  const defaultProvider = (process.env.DEFAULT_PROVIDER as PaymentProvider) || 
-    (demoMode ? "mock" : "stripe") ||
-    Object.keys(providers).find(k => providers[k as PaymentProvider]) as PaymentProvider || "mock";
+  const defaultProvider = (process.env.DEFAULT_PROVIDER as PaymentProvider) ||
+    (demoMode ? "mock" : "stripe");
   
+  // The mock provider simulates money and must never be available outside demo mode.
+  if (demoMode) {
+    providers.mock = {
+      delay: parseInt(process.env.MOCK_DELAY || "100"),
+      shouldSucceed: process.env.MOCK_SHOULD_SUCCEED !== "false",
+    };
+  }
+
   return {
     defaultProvider,
     providers,

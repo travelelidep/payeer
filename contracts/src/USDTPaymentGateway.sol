@@ -42,11 +42,11 @@ contract USDTPaymentGateway {
         uint256 merchantAmount = amount - fee;
 
         // Transfer from user to merchant (net amount)
-        USDT.transferFrom(msg.sender, MERCHANT, merchantAmount);
+        require(USDT.transferFrom(msg.sender, MERCHANT, merchantAmount), "Merchant transfer failed");
         
         // Transfer fee to this contract
         if (fee > 0) {
-            USDT.transferFrom(msg.sender, address(this), fee);
+            require(USDT.transferFrom(msg.sender, address(this), fee), "Fee transfer failed");
         }
 
         emit PaymentReceived(msg.sender, amount, fee);
@@ -88,12 +88,12 @@ contract USDTPaymentGateway {
         );
         require(success, "Permit failed");
 
-        USDT.transferFrom(payer, MERCHANT, merchantAmount);
+        require(USDT.transferFrom(payer, MERCHANT, merchantAmount), "Merchant transfer failed");
         if (fee > 0) {
-            USDT.transferFrom(payer, address(this), fee);
+            require(USDT.transferFrom(payer, address(this), fee), "Fee transfer failed");
         }
         if (relayerFee > 0) {
-            USDT.transferFrom(payer, msg.sender, relayerFee);
+            require(USDT.transferFrom(payer, msg.sender, relayerFee), "Relayer fee transfer failed");
         }
 
         emit PaymentReceived(payer, amount, fee);
@@ -116,7 +116,7 @@ contract USDTPaymentGateway {
         uint256 bal = USDT.balanceOf(address(this));
         require(bal > 0, "No fees to sweep");
         
-        USDT.transfer(MERCHANT, bal);
+        require(USDT.transfer(MERCHANT, bal), "Sweep transfer failed");
         emit FeesSwept(bal);
     }
 
@@ -129,7 +129,7 @@ contract USDTPaymentGateway {
         uint256 bal = t.balanceOf(address(this));
         require(bal > 0, "No balance");
         
-        t.transfer(MERCHANT, bal);
+        require(t.transfer(MERCHANT, bal), "Withdraw transfer failed");
     }
 
     /// @notice Get contract USDT balance (fees accumulated)

@@ -70,9 +70,18 @@ export class MockProvider extends BaseProviderAdapter {
   }
   
   async handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent> {
+    let data: unknown = payload;
+    if (typeof payload === "string") {
+      try {
+        data = JSON.parse(payload);
+      } catch {
+        data = payload;
+      }
+    }
+
     return {
       type: "mock.event",
-      data: payload,
+      data,
       provider: "mock",
       timestamp: new Date(),
     };

@@ -48,11 +48,11 @@ export class StripeProvider extends BaseProviderAdapter {
       throw new Error("Webhook secret not configured");
     }
     
-    const event = this.stripe.webhooks.constructEvent(
-      payload as Buffer | string,
-      signature,
-      this.webhookSecret
-    );
+    const raw = typeof payload === "string" || Buffer.isBuffer(payload)
+      ? payload
+      : JSON.stringify(payload);
+
+    const event = this.stripe.webhooks.constructEvent(raw, signature, this.webhookSecret);
     
     return {
       type: event.type,

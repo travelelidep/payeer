@@ -39,9 +39,13 @@ contract USDTO is ERC20, ERC20Permit, Ownable {
     function pause() external onlyOwner { paused = true; }
     function unpause() external onlyOwner { paused = false; }
 
-    function _update(address from, address to, uint256 value) internal override(ERC20, Ownable) returns (uint256) {
+    function decimals() public pure override returns (uint8) {
+        return 6;
+    }
+
+    function _update(address from, address to, uint256 value) internal override {
         require(!paused, "Paused");
-        return super._update(from, to, value);
+        super._update(from, to, value);
     }
 
     // Rescue para tokens ERC20 enviados por error
@@ -52,9 +56,4 @@ contract USDTO is ERC20, ERC20Permit, Ownable {
         require(bal > 0, "No balance");
         t.transfer(owner(), bal);
     }
-}
-
-interface IERC20 {
-    function balanceOf(address) external view returns (uint256);
-    function transfer(address, uint256) external returns (bool);
 }

@@ -15,8 +15,9 @@ interface BTCPayInvoice {
 export class BTCPayProvider extends BaseProviderAdapter {
   private client: ReturnType<typeof axios.create>;
   private storeId: string;
+  private webhookSecret?: string;
   
-  constructor(config: { url: string; apiKey: string; storeId: string }) {
+  constructor(config: { url: string; apiKey: string; storeId: string; webhookSecret?: string }) {
     super("btcpay");
     this.client = axios.create({
       baseURL: config.url + "/api/v1/stores/" + config.storeId,
@@ -26,6 +27,7 @@ export class BTCPayProvider extends BaseProviderAdapter {
       },
     });
     this.storeId = config.storeId;
+    this.webhookSecret = config.webhookSecret;
   }
   
   async createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent> {
@@ -36,8 +38,8 @@ export class BTCPayProvider extends BaseProviderAdapter {
         ...params.metadata,
         provider: "btcpay",
       },
-      notificationURL: params.metadata?.returnUrl,
-      redirectURL: params.metadata?.returnUrl,
+      notificationURL: params.returnUrl,
+      redirectURL: params.returnUrl,
     });
     
     return this.mapBTCPayInvoice(response.data);
@@ -59,10 +61,23 @@ export class BTCPayProvider extends BaseProviderAdapter {
   }
   
   async handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent> {
-    // BTCPay uses HMAC-SHA256 for webhook verification
+    if (!this.webhookSecret) {
+      throw new Error("BTCPay webhook secret not configured");
+    }
+    if (!this.verifyHmacSha256(payload, signature, this.webhookSecret, "hex")) {
+      throw new Error("Invalid BTCPay webhook signature");
+    }
+
+    let data: unknown;
+    try {
+      data = typeof payload === "string" ? JSON.parse(payload) : payload;
+    } catch {
+      throw new Error("Invalid BTCPay webhook payload");
+    }
+
     return {
-      type: "btcpay.event",
-      data: payload,
+      type: (data as { type?: string })?.type || "btcpay.event",
+      data,
       provider: "btcpay",
       timestamp: new Date(),
     };

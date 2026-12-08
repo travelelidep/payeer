@@ -1,4 +1,4 @@
-﻿import { createGateway, getGateway } from '../index.js';
+import { createGateway, getGateway } from '../index.js';
 import { CreatePaymentIntentParams, PaymentProvider } from '../core/types.js';
 
 const gateway = createGateway();

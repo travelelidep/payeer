@@ -8,11 +8,12 @@ Multi-provider payment processing gateway supporting Stripe, OrcaRail, Circle, B
 - **Unified API**: Same interface for all providers
 - **Demo Mode**: Mock provider for development without real credentials
 - **Webhooks**: Handle provider webhooks with signature verification
+- **API Key Protection**: Optional key for payment endpoints
 - **TypeScript**: Full type safety
 
 ## Quick Start
 
-`ash
+```bash
 # Install dependencies
 npm install
 
@@ -21,21 +22,30 @@ cp .env.example .env
 
 # Start development server
 npm run dev
-`
+```
 
 ## Configuration
 
-Set DEMO_MODE=true in .env to use the mock provider (default).
+Demo mode is opt-in. Set `DEMO_MODE=true` in `.env` to use the mock provider.
+When demo mode is off, the mock provider is not registered at all, so it cannot
+process real traffic.
 
-For production, configure at least one real provider:
+For production, configure at least one real provider and disable demo mode:
 
-`env
+```env
 DEMO_MODE=false
 DEFAULT_PROVIDER=stripe
 STRIPE_SECRET_KEY=sk_live_xxx
 STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
-`
+
+# Recommended: protect payment endpoints
+API_KEY=your-strong-random-key
+```
+
+When `API_KEY` is set, the payment endpoints require
+`Authorization: Bearer <key>` or `X-Api-Key: <key>`. `/health`, `/providers`,
+the web UI and the provider webhooks stay public.
 
 ## API Endpoints
 
@@ -51,14 +61,15 @@ STRIPE_WEBHOOK_SECRET=whsec_xxx
 
 ## Creating a Payment
 
-`ash
+```bash
 curl -X POST http://localhost:3000/payment-intents \
   -H "Content-Type: application/json" \
   -d '{"amount": 10.00, "currency": "USD"}'
-`
+```
 
 Response:
-`json
+
+```json
 {
   "id": "pi_mock_1234567890_abc123",
   "amount": 10,
@@ -69,13 +80,26 @@ Response:
   "createdAt": "2024-01-15T10:30:00.000Z",
   "updatedAt": "2024-01-15T10:30:00.000Z"
 }
-`
+```
 
 ## Confirming a Payment
 
-`ash
+```bash
 curl -X POST http://localhost:3000/payment-intents/pi_mock_1234567890_abc123/confirm
-`
+```
+
+## Webhooks
+
+Webhooks are verified with each provider's signature. A webhook request is
+rejected with `500` when the signature is missing or invalid, or when the
+provider's webhook secret is not configured.
+
+| Provider | Header | Secret env var |
+|----------|--------|----------------|
+| Stripe | `Stripe-Signature` | `STRIPE_WEBHOOK_SECRET` |
+| OrcaRail | `OrcaRail-Signature` / `X-Orca-Signature` | `ORCA_WEBHOOK_SECRET` |
+| Circle | `X-Circle-Signature` (base64 HMAC) | `CIRCLE_WEBHOOK_SECRET` |
+| BTCPay | `BTCPay-Sig` (`sha256=...`) | `BTCPAY_WEBHOOK_SECRET` |
 
 ## Providers
 
@@ -104,10 +128,11 @@ curl -X POST http://localhost:3000/payment-intents/pi_mock_1234567890_abc123/con
 - Local simulator
 - No real money
 - Configurable success/failure
+- Only registered when `DEMO_MODE=true`
 
 ## Project Structure
 
-`
+```
 src/
 ├── core/
 │   ├── types.ts       # Core types and interfaces
@@ -124,13 +149,25 @@ src/
 │   ├── handlers.ts    # API handlers
 │   └── server.ts      # HTTP server
 └── index.ts           # Main entry point
-`
+```
 
 ## Testing
 
-`ash
+```bash
 npm test
-`
+```
+
+## Smart Contracts
+
+The `contracts/` directory contains the USDT payment gateway (Hardhat + Foundry).
+It is separate from the Node gateway and must be built with its own toolchain:
+
+```bash
+cd contracts
+npm install
+npx hardhat compile
+npx hardhat test
+```
 
 ## License
 

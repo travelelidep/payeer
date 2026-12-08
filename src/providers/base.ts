@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "crypto";
 import { ProviderAdapter, PaymentIntent, CreatePaymentIntentParams, PaymentProvider, WebhookEvent, PaymentStatus } from "../core/types.js";
 
 export abstract class BaseProviderAdapter implements ProviderAdapter {
@@ -17,6 +18,29 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
     return prefix + "_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
   }
   
+  protected rawBody(payload: unknown): string {
+    if (typeof payload === "string") return payload;
+    if (Buffer.isBuffer(payload)) return payload.toString("utf8");
+    return JSON.stringify(payload);
+  }
+
+  protected verifyHmacSha256(
+    payload: unknown,
+    signature: string,
+    secret: string,
+    encoding: "hex" | "base64" = "hex"
+  ): boolean {
+    if (!signature) return false;
+    const expected = createHmac("sha256", secret)
+      .update(this.rawBody(payload))
+      .digest(encoding);
+    const provided = signature.startsWith("sha256=") ? signature.slice(7) : signature;
+    const normalize = (value: string) => encoding === "hex" ? value.toLowerCase() : value;
+    const expectedBuf = Buffer.from(normalize(expected));
+    const providedBuf = Buffer.from(normalize(provided));
+    return expectedBuf.length === providedBuf.length && timingSafeEqual(expectedBuf, providedBuf);
+  }
+
   protected mapStatus(status: string): PaymentStatus {
     const statusMap: Record<string, PaymentStatus> = {
       "pending": "pending",
