@@ -189,8 +189,9 @@
           <tr><td>Reputation</td><td>×3</td><td>Reputación de la red</td></tr>
         </tbody>
       </table>
-      <p><strong>Límites:</strong> máximo <strong>1.000 PAYN</strong> por cobro, <strong>1 cobro por hora</strong> (3.600 s de cooldown) y un tope anual de <strong>100.000 PAYN</strong>. El pool de minería es de <strong>900.000 PAYN</strong>; el tope anual de emisión se reduce a la mitad cada año (halving).</p>
+      <p><strong>Límites:</strong> máximo <strong>1.000 PAYN</strong> por cobro, <strong>1 cobro por hora</strong> (3.600 s de cooldown) y un tope anual de <strong>100.000 PAYN en total</strong>. El pool de minería es de <strong>900.000 PAYN</strong>; la recompensa por unidad se reduce a la mitad cada año (halving).</p>
       <p><strong>Ejemplo (sin contar la comisión de minería en POL):</strong> si tu cobro vale 1.000 PAYN y tienes referido, recibes <strong>900 PAYN</strong>; tu referidor recibe <strong>50 PAYN</strong>; el owner recibe <strong>50 PAYN</strong>.</p>
+      <p class="payeer-guide-note"><strong>Pool finito:</strong> los 900.000 PAYN del pool se entregan según se mina. Si el pool llega a 0, la minería deja de pagar hasta que se reponga; el token sigue existiendo y circulando.</p>
 
       <h3>3. Cómo se reparte cada cobro</h3>
       <table>
@@ -246,7 +247,8 @@
 
       <h3>8. Preguntas frecuentes</h3>
       <details><summary>¿Necesito invertir para minar?</summary><p>No. Solo necesitas una wallet en Polygon y POL para el gas. La recompensa se paga en PAYN.</p></details>
-      <details><summary>¿Cuánto puedo ganar?</summary><p>Depende del pool, del halving y de tus unidades. El contrato limita cada cobro a 1.000 PAYN, permite un cobro por hora y un máximo de 100.000 PAYN al año por usuario.</p></details>
+      <details><summary>¿Cuánto puedo ganar?</summary><p>Depende del pool, del halving y de tus unidades. El contrato limita cada cobro a 1.000 PAYN, permite un cobro por hora y limita la emisión total a 100.000 PAYN al año.</p></details>
+      <details><summary>¿El token se puede agotar?</summary><p>El suministro total es fijo: 1.000.000 PAYN y no se puede acuñar más. Lo que se puede agotar es el pool de minería de 900.000 PAYN: cada cobro sale de ahí. Si el pool llega a 0, la minería deja de pagar hasta que se reponga; el token sigue existiendo y circulando.</p></details>
       <details><summary>¿PAYN vale dinero?</summary><p>PAYN es un token de recompensa, no dinero fiat. Su valor depende de que exista mercado y liquidez. No hay ganancias garantizadas.</p></details>
       <details><summary>¿Dónde veo mi saldo y mis cobros?</summary><p>En tu wallet (importa PAYN) y en <a href="https://polygonscan.com/token/0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a" target="_blank" rel="noopener">Polygonscan</a>.</p></details>
 
