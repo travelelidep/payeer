@@ -34,7 +34,6 @@ function loadConfig(overrides?: Partial<PaymentGatewayConfig>): PaymentGatewayCo
     circle: process.env.CIRCLE_API_KEY ? {
       apiKey: process.env.CIRCLE_API_KEY,
       entitySecret: process.env.CIRCLE_ENTITY_SECRET,
-      webhookSecret: process.env.CIRCLE_WEBHOOK_SECRET,
       baseUrl: process.env.CIRCLE_BASE_URL,
     } : undefined,
     btcpay: (process.env.BTCPAY_URL && process.env.BTCPAY_API_KEY && process.env.BTCPAY_STORE_ID) ? {

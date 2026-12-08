@@ -11,7 +11,7 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
   abstract createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent>;
   abstract confirmPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
   abstract cancelPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
-  abstract handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent>;
+  abstract handleWebhook(payload: unknown, signature: string, keyId?: string): Promise<WebhookEvent>;
   abstract getPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
   
   protected generateId(prefix: string): string {

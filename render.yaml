@@ -9,7 +9,34 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Demo mode accepts fake payments. Keep it off in production.
       - key: DEMO_MODE
-        value: "true"
+        value: "false"
+      # Choose one provider and set its credentials in the Render dashboard.
+      # The server refuses to start if no real provider is configured.
       - key: DEFAULT_PROVIDER
-        value: mock
+        sync: false
+      - key: API_KEY
+        generateValue: true
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: ORCA_API_KEY
+        sync: false
+      - key: ORCA_WEBHOOK_SECRET
+        sync: false
+      - key: CIRCLE_API_KEY
+        sync: false
+      - key: CIRCLE_ENTITY_SECRET
+        sync: false
+      - key: BTCPAY_URL
+        sync: false
+      - key: BTCPAY_API_KEY
+        sync: false
+      - key: BTCPAY_STORE_ID
+        sync: false
+      - key: BTCPAY_WEBHOOK_SECRET
+        sync: false

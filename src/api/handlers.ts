@@ -19,8 +19,8 @@ export async function handleGetPaymentIntent(paymentIntentId: string, provider?:
   return gateway.getPaymentIntent(paymentIntentId, provider);
 }
 
-export async function handleWebhook(provider: PaymentProvider, payload: unknown, signature: string) {
-  return gateway.handleWebhook(provider, payload, signature);
+export async function handleWebhook(provider: PaymentProvider, payload: unknown, signature: string, keyId?: string) {
+  return gateway.handleWebhook(provider, payload, signature, keyId);
 }
 
 export function getAvailableProviders() {

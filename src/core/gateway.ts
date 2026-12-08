@@ -63,12 +63,12 @@ export class PaymentGateway {
     return adapter.getPaymentIntent(paymentIntentId);
   }
   
-  async handleWebhook(provider: PaymentProvider, payload: unknown, signature: string): Promise<WebhookEvent> {
+  async handleWebhook(provider: PaymentProvider, payload: unknown, signature: string, keyId?: string): Promise<WebhookEvent> {
     const adapter = this.providers.get(provider);
     if (!adapter) {
       throw new Error("Provider " + provider + " not available for webhook");
     }
-    return adapter.handleWebhook(payload, signature);
+    return adapter.handleWebhook(payload, signature, keyId);
   }
   
   private async getProviderForIntent(paymentIntentId: string, provider?: PaymentProvider): Promise<ProviderAdapter> {

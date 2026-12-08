@@ -5,4 +5,7 @@ contracts/node_modules/
 contracts/.env
 contracts/artifacts/
 contracts/cache/
+contracts/out/
+contracts/lib/
+contracts/broadcast/
 firebase-debug.log

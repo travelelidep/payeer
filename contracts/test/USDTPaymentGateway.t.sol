@@ -4,13 +4,6 @@ pragma solidity ^0.8.20;
 import "forge-std/Test.sol";
 import "../src/USDTPaymentGateway.sol";
 
-interface IERC20 {
-    function transferFrom(address sender, address recipient, uint256 amount) external returns (bool);
-    function transfer(address recipient, uint256 amount) external returns (bool);
-    function balanceOf(address account) external view returns (uint256);
-    function mint(address to, uint256 amount) external;
-}
-
 contract MockUSDT {
     mapping(address => uint256) balances;
     mapping(address => mapping(address => uint256)) allowances;
@@ -101,7 +94,7 @@ contract USDTPaymentGatewayTest is Test {
 
     function testUpdateFeeTooHighReverts() public {
         vm.prank(merchant);
-        vm.expectRevert("Fee too high");
+        vm.expectRevert("Fee too high (max 10%)");
         gateway.updateFee(2000); // 20%
     }
 
@@ -111,13 +104,14 @@ contract USDTPaymentGatewayTest is Test {
         gateway.pay(1000 * 1e6); // 1000 USDT -> 5 USDT fee
 
         uint256 feeBalanceBefore = usdt.balanceOf(address(gateway));
+        uint256 merchantBalanceBefore = usdt.balanceOf(merchant);
         assertGt(feeBalanceBefore, 0);
 
         vm.prank(merchant);
         gateway.sweepFees();
 
         assertEq(usdt.balanceOf(address(gateway)), 0);
-        assertEq(usdt.balanceOf(merchant), feeBalanceBefore);
+        assertEq(usdt.balanceOf(merchant), merchantBalanceBefore + feeBalanceBefore);
     }
 
     function testSweepFeesEmptyReverts() public {

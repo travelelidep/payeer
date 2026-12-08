@@ -63,7 +63,7 @@ function getWebhookSignature(req: IncomingMessage, provider: PaymentProvider): s
     case "stripe":
       return getHeader(req, "stripe-signature");
     case "orca":
-      return getHeader(req, "orcarail-signature") || getHeader(req, "x-orca-signature");
+      return getHeader(req, "x-webhook-signature") || getHeader(req, "orcarail-signature") || getHeader(req, "x-orca-signature");
     case "circle":
       return getHeader(req, "x-circle-signature") || getHeader(req, "circle-signature");
     case "btcpay":
@@ -162,9 +162,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     if (pathname?.startsWith("/webhook/") && method === "POST") {
       const provider = pathname.split("/")[2] as PaymentProvider;
       const signature = getWebhookSignature(req, provider);
+      const keyId = provider === "circle" ? getHeader(req, "x-circle-key-id") : undefined;
       const raw = await readRawBody(req);
 
-      const event = await handleWebhook(provider, raw, signature);
+      const event = await handleWebhook(provider, raw, signature, keyId);
       return sendJson(res, 200, { received: true, event });
     }
 

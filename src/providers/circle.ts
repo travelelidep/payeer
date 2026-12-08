@@ -1,4 +1,5 @@
 import axios from "axios";
+import { createPublicKey, createVerify, KeyObject } from "crypto";
 import { BaseProviderAdapter } from "./base.js";
 import { PaymentIntent, CreatePaymentIntentParams, PaymentStatus, WebhookEvent, PaymentProvider } from "../core/types.js";
 
@@ -16,9 +17,9 @@ interface CirclePaymentIntent {
 export class CircleProvider extends BaseProviderAdapter {
   private client: ReturnType<typeof axios.create>;
   private entitySecret?: string;
-  private webhookSecret?: string;
+  private publicKeyCache = new Map<string, KeyObject>();
   
-  constructor(config: { apiKey: string; entitySecret?: string; webhookSecret?: string; baseUrl?: string }) {
+  constructor(config: { apiKey: string; entitySecret?: string; baseUrl?: string }) {
     super("circle");
     this.client = axios.create({
       baseURL: config.baseUrl || "https://api.circle.com/v1/w3s",
@@ -28,7 +29,6 @@ export class CircleProvider extends BaseProviderAdapter {
       },
     });
     this.entitySecret = config.entitySecret;
-    this.webhookSecret = config.webhookSecret;
   }
   
   async createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent> {
@@ -57,11 +57,20 @@ export class CircleProvider extends BaseProviderAdapter {
     return this.mapCircleIntent(response.data.data);
   }
   
-  async handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent> {
-    if (!this.webhookSecret) {
-      throw new Error("Circle webhook secret not configured");
+  async handleWebhook(payload: unknown, signature: string, keyId?: string): Promise<WebhookEvent> {
+    if (!signature) {
+      throw new Error("Missing Circle webhook signature");
     }
-    if (!this.verifyHmacSha256(payload, signature, this.webhookSecret, "base64")) {
+    if (!keyId) {
+      throw new Error("Missing Circle webhook key id");
+    }
+
+    const publicKey = await this.getPublicKey(keyId);
+    const verifier = createVerify("SHA256");
+    verifier.update(this.rawBody(payload));
+    verifier.end();
+
+    if (!verifier.verify(publicKey, Buffer.from(signature, "base64"))) {
       throw new Error("Invalid Circle webhook signature");
     }
 
@@ -72,12 +81,33 @@ export class CircleProvider extends BaseProviderAdapter {
       throw new Error("Invalid Circle webhook payload");
     }
 
+    const typed = data as { notificationType?: string; type?: string };
     return {
-      type: (data as { type?: string })?.type || "circle.event",
+      type: typed?.notificationType || typed?.type || "circle.event",
       data,
       provider: "circle",
       timestamp: new Date(),
     };
+  }
+
+  private async getPublicKey(keyId: string): Promise<KeyObject> {
+    const cached = this.publicKeyCache.get(keyId);
+    if (cached) return cached;
+
+    const response = await this.client.get<{ data: { publicKey?: string } }>(
+      "https://api.circle.com/v2/notifications/publicKey/" + encodeURIComponent(keyId)
+    );
+    const rawKey = response.data?.data?.publicKey;
+    if (typeof rawKey !== "string") {
+      throw new Error("Invalid Circle public key response");
+    }
+
+    const lines = rawKey.match(/.{1,64}/g) || [];
+    const key = createPublicKey(
+      "-----BEGIN PUBLIC KEY-----\n" + lines.join("\n") + "\n-----END PUBLIC KEY-----"
+    );
+    this.publicKeyCache.set(keyId, key);
+    return key;
   }
   
   private mapCircleIntent(circleIntent: CirclePaymentIntent): PaymentIntent {

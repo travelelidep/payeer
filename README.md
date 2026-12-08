@@ -94,12 +94,12 @@ Webhooks are verified with each provider's signature. A webhook request is
 rejected with `500` when the signature is missing or invalid, or when the
 provider's webhook secret is not configured.
 
-| Provider | Header | Secret env var |
-|----------|--------|----------------|
-| Stripe | `Stripe-Signature` | `STRIPE_WEBHOOK_SECRET` |
-| OrcaRail | `OrcaRail-Signature` / `X-Orca-Signature` | `ORCA_WEBHOOK_SECRET` |
-| Circle | `X-Circle-Signature` (base64 HMAC) | `CIRCLE_WEBHOOK_SECRET` |
-| BTCPay | `BTCPay-Sig` (`sha256=...`) | `BTCPAY_WEBHOOK_SECRET` |
+| Provider | Header | Verification |
+|----------|--------|--------------|
+| Stripe | `Stripe-Signature` | HMAC-SHA256 with `STRIPE_WEBHOOK_SECRET` |
+| OrcaRail | `X-Webhook-Signature` | HMAC-SHA256 hex with `ORCA_WEBHOOK_SECRET` |
+| Circle | `X-Circle-Signature` + `X-Circle-Key-Id` | ECDSA-SHA256 with the public key fetched from Circle using `CIRCLE_API_KEY` |
+| BTCPay | `BTCPay-Sig` (`sha256=...`) | HMAC-SHA256 with `BTCPAY_WEBHOOK_SECRET` |
 
 ## Providers
 
@@ -165,8 +165,15 @@ It is separate from the Node gateway and must be built with its own toolchain:
 ```bash
 cd contracts
 npm install
+forge install foundry-rs/forge-std
+forge test
+```
+
+Hardhat is available for compilation and deployment:
+
+```bash
 npx hardhat compile
-npx hardhat test
+node scripts/deploy.js
 ```
 
 ## License

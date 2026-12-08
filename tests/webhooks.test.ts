@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { createHmac } from 'crypto';
+import { describe, it, expect, vi } from 'vitest';
+import { createHmac, createSign, generateKeyPairSync } from 'crypto';
 import { StripeProvider } from '../src/providers/stripe.js';
 import { OrcaProvider } from '../src/providers/orca.js';
 import { CircleProvider } from '../src/providers/circle.js';
@@ -34,20 +34,50 @@ describe('Webhook signature verification', () => {
     await expect(provider.handleWebhook(payload, 'whatever')).rejects.toThrow(/not configured/);
   });
 
-  it('Circle accepts a valid base64 HMAC signature', async () => {
-    const secret = 'circle_secret';
-    const provider = new CircleProvider({ apiKey: 'key', webhookSecret: secret });
+  it('Circle accepts a valid ECDSA signature and caches the public key', async () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const der = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 
-    const event = await provider.handleWebhook(payload, hmac(payload, secret, 'base64'));
+    const provider = new CircleProvider({ apiKey: 'key' });
+    const get = vi.fn().mockResolvedValue({ data: { data: { publicKey: der } } });
+    (provider as unknown as { client: { get: typeof get } }).client.get = get;
+
+    const signer = createSign('SHA256');
+    signer.update(payload);
+    signer.end();
+    const signature = signer.sign(privateKey).toString('base64');
+
+    const event = await provider.handleWebhook(payload, signature, 'key-id');
 
     expect(event.provider).toBe('circle');
     expect(event.type).toBe('payment.succeeded');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await provider.handleWebhook(payload, signature, 'key-id');
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it('Circle rejects an invalid signature', async () => {
-    const provider = new CircleProvider({ apiKey: 'key', webhookSecret: 'circle_secret' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const der = publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 
-    await expect(provider.handleWebhook(payload, hmac(payload, 'wrong', 'base64'))).rejects.toThrow(/Invalid Circle/);
+    const provider = new CircleProvider({ apiKey: 'key' });
+    (provider as unknown as { client: { get: () => Promise<unknown> } }).client.get = async () => ({
+      data: { data: { publicKey: der } },
+    });
+
+    const signer = createSign('SHA256');
+    signer.update('different payload');
+    signer.end();
+    const signature = signer.sign(privateKey).toString('base64');
+
+    await expect(provider.handleWebhook(payload, signature, 'key-id')).rejects.toThrow(/Invalid Circle/);
+  });
+
+  it('Circle requires the key id header', async () => {
+    const provider = new CircleProvider({ apiKey: 'key' });
+
+    await expect(provider.handleWebhook(payload, 'signature')).rejects.toThrow(/key id/);
   });
 
   it('BTCPay accepts a sha256-prefixed HMAC signature', async () => {

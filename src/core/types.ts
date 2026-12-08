@@ -42,7 +42,6 @@ export interface PaymentProviderConfig {
   circle?: {
     apiKey: string;
     entitySecret?: string;
-    webhookSecret?: string;
     baseUrl?: string;
   };
   btcpay?: {
@@ -61,7 +60,7 @@ export interface ProviderAdapter {
   createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent>;
   confirmPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
   cancelPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
-  handleWebhook(payload: unknown, signature: string): Promise<WebhookEvent>;
+  handleWebhook(payload: unknown, signature: string, keyId?: string): Promise<WebhookEvent>;
   getPaymentIntent(paymentIntentId: string): Promise<PaymentIntent>;
 }
 
