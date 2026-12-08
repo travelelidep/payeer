@@ -88,7 +88,9 @@ async function main() {
     return;
   }
 
-  const contract = await factory.deploy(...args, { gasLimit });
+  // Keep the broadcast fee in sync with the estimate when GAS_PRICE_WEI is set.
+  const feeOverrides = env("GAS_PRICE_WEI", null) ? { gasPrice } : {};
+  const contract = await factory.deploy(...args, { gasLimit, ...feeOverrides });
   const receipt = await contract.deploymentTransaction().wait();
   const address = await contract.getAddress();
   console.log("Deployed at:", address);

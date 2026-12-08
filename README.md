@@ -241,8 +241,22 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
 - E2E local en `chainId 137`: metadatos, digest, firma, cobro real y anti-replay OK.
 - Relé: `/api/mining/config` responde `configured:true`; el vale recupera al
   `reportSigner`; sin configuración responde 503.
-- **No desplegado todavía en Polygon mainnet**: falta tu dirección de MetaMask y el
-  gas. No se ha usado ninguna clave privada real.
+- **Desplegado en Polygon mainnet**: `0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`.
+
+### Despliegue actual (Polygon mainnet)
+
+- Contrato: `0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`
+- Transacción: `0x771f07ed12dac6991ddb57517f6e3f58ea1b377c199ead6ce52dc3c8d0cb9447`
+- Bloque: `98674269`
+- Owner: `0xb8AE095350e8B141204b4bD61894be08EFed54fc`
+- Report signer: `0x7801162BD07A5f14a23ea7FCbF3AcE49077a46bF`
+- Gas usado: `1.777.889`; coste: `0,57381367475 POL` a `322,75 gwei`
+- Estado on-chain: `name=payeer nexus`, `symbol=payn`, `decimals=18`,
+  `rewardPool=1.000.000 PAYN`, `paused=false`.
+- Voucher de prueba verificado contra el contrato desplegado: firma recuperada al
+  `reportSigner`, `staticCall` aceptado y cuenta distinta rechazada.
+- Pendiente: verificar el código en Polygonscan (requiere `POLYGONSCAN_API_KEY`) y
+  revisión de seguridad/tokenomics antes de dar valor real al token.
 
 ## Project Structure
 
