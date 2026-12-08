@@ -16,8 +16,9 @@ services:
       # The server refuses to start if no real provider is configured.
       - key: DEFAULT_PROVIDER
         sync: false
+      # Leave empty for a public payment page. If set, the web UI must send it.
       - key: API_KEY
-        generateValue: true
+        sync: false
       - key: STRIPE_SECRET_KEY
         sync: false
       - key: STRIPE_PUBLISHABLE_KEY
@@ -40,3 +41,23 @@ services:
         sync: false
       - key: BTCPAY_WEBHOOK_SECRET
         sync: false
+      # PAYN v2 mining on Polygon mainnet.
+      - key: CHAIN_ID
+        value: "137"
+      - key: MINING_CONTRACT
+        value: "0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a"
+      - key: MINING_CONTRACT_VERSION
+        value: "2"
+      - key: MINING_OWNER_ADDRESS
+        value: "0xb8AE095350e8B141204b4bD61894be08EFed54fc"
+      - key: REPORT_SIGNER_KEY
+        sync: false
+      - key: VOUCHER_TTL_SECONDS
+        value: "600"
+      - key: REWARD_FACTOR
+        value: "1000000000000000"
+      # Empty disables the off-chain POL fee; v2 splits on-chain.
+      - key: MINING_FEE_RECIPIENT
+        value: ""
+      - key: MINING_FREE_USERS
+        value: "0xb8AE095350e8B141204b4bD61894be08EFed54fc"

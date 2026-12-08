@@ -47,6 +47,22 @@ When `API_KEY` is set, the payment endpoints require
 `Authorization: Bearer <key>` or `X-Api-Key: <key>`. `/health`, `/providers`,
 the web UI and the provider webhooks stay public.
 
+### Render
+
+`render.yaml` defines the `payeer` web service. The blueprint sets
+`DEMO_MODE=false`; a real provider must be configured or the server will not
+start. In the Render dashboard, set:
+
+- `DEFAULT_PROVIDER` = `stripe` (or `orca`, `circle`, `btcpay`).
+- The matching credentials, e.g. `STRIPE_SECRET_KEY`,
+  `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- `REPORT_SIGNER_KEY` for PAYN v2 vouchers (same key as the server).
+- `API_KEY` only if the web UI/API clients send it.
+
+Do not set `DEMO_MODE=true` on a public service: the mock provider simulates
+payments and `/health` reports `demoMode:true`. If `/mining` returns 404,
+Render is running an older commit; deploy the latest branch.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
