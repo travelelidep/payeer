@@ -33,6 +33,12 @@ function positiveInt(value: string | undefined, fallback: number): number {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
+export function isAllowedMiningUser(user: string): boolean {
+  const allowed = process.env.MINING_ALLOWED_USER?.trim();
+  if (!allowed) return true;
+  return isAddress(allowed) && isAddress(user) && getAddress(user) === getAddress(allowed);
+}
+
 export function getMiningConfig(): MiningConfig | null {
   const contract = process.env.MINING_CONTRACT?.trim();
   const reportSignerKey = process.env.REPORT_SIGNER_KEY?.trim();

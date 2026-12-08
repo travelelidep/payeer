@@ -16,7 +16,7 @@ import {
 } from "./handlers.js";
 import { CreatePaymentIntentParams, PaymentProvider } from "../core/types.js";
 import { isAddress, isHexString } from "ethers";
-import { MINING_WEIGHTS, getMiningConfig } from "../mining/config.js";
+import { MINING_WEIGHTS, getMiningConfig, isAllowedMiningUser } from "../mining/config.js";
 import { reportHashFor, scoreOf, signVoucher, validateUnits } from "../mining/voucher.js";
 
 const PORT = parseInt(process.env.PORT || "3000");
@@ -151,6 +151,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
 
       if (typeof body.user !== "string" || !isAddress(body.user)) {
         return sendJson(res, 400, { error: "Dirección de usuario inválida" });
+      }
+
+      if (!isAllowedMiningUser(body.user)) {
+        return sendJson(res, 403, { error: "La minería está restringida a la wallet autorizada" });
       }
 
       const units = validateUnits(body.units ?? body);

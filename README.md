@@ -178,6 +178,7 @@ MINING_CONTRACT=0x...            # dirección devuelta por deploy-token.js
 REPORT_SIGNER_KEY=0x...          # clave privada del oráculo (solo servidor)
 VOUCHER_TTL_SECONDS=600
 REWARD_FACTOR=1000000000000000
+MINING_ALLOWED_USER=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # opcional: solo esta wallet recibe vales
 ```
 
 Endpoints públicos:

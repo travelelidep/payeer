@@ -415,6 +415,11 @@
 
     $("connectBtn").addEventListener("click", connectWallet);
     $("claimBtn").addEventListener("click", claim);
+    $("maxClaimBtn").addEventListener("click", () => {
+      for (const name of UNIT_NAMES) $(name).value = "0";
+      $("call").value = "100000";
+      refreshEstimate();
+    });
     $("importBtn").addEventListener("click", importToken);
     $("refreshBtn").addEventListener("click", async () => {
       try {

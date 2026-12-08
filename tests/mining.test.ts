@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AbiCoder, Wallet, getAddress, keccak256 } from "ethers";
-import { getMiningConfig, MINING_WEIGHTS } from "../src/mining/config.js";
+import { getMiningConfig, isAllowedMiningUser, MINING_WEIGHTS } from "../src/mining/config.js";
 import {
   reportHashFor,
   scoreOf,
@@ -21,6 +21,7 @@ describe("Mining vouchers", () => {
     process.env.REPORT_SIGNER_KEY = SIGNER_KEY;
     process.env.CHAIN_ID = "137";
     process.env.VOUCHER_TTL_SECONDS = "600";
+    delete process.env.MINING_ALLOWED_USER;
   });
 
   afterEach(() => {
@@ -29,6 +30,7 @@ describe("Mining vouchers", () => {
     delete process.env.CHAIN_ID;
     delete process.env.VOUCHER_TTL_SECONDS;
     delete process.env.REWARD_FACTOR;
+    delete process.env.MINING_ALLOWED_USER;
   });
 
   it("loads a valid mining configuration", () => {
@@ -38,6 +40,18 @@ describe("Mining vouchers", () => {
     expect(config?.contract).toBe(CONTRACT);
     expect(config?.reportSignerAddress).toBe(new Wallet(SIGNER_KEY).address);
     expect(config?.weights).toEqual(MINING_WEIGHTS);
+  });
+
+  it("restricts mining to MINING_ALLOWED_USER when set", () => {
+    process.env.MINING_ALLOWED_USER = USER;
+    expect(isAllowedMiningUser(USER)).toBe(true);
+    expect(isAllowedMiningUser(CONTRACT)).toBe(false);
+
+    process.env.MINING_ALLOWED_USER = "not-an-address";
+    expect(isAllowedMiningUser(USER)).toBe(false);
+
+    delete process.env.MINING_ALLOWED_USER;
+    expect(isAllowedMiningUser(CONTRACT)).toBe(true);
   });
 
   it("returns null when the contract or key is missing", () => {
