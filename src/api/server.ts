@@ -116,6 +116,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/mining": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.html": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.js": { file: "mining.js", type: "application/javascript; charset=utf-8" },
+      "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {
