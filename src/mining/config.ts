@@ -1,0 +1,57 @@
+import { Wallet, getAddress, isAddress } from "ethers";
+
+export const MINING_WEIGHTS = {
+  relay: 5,
+  store: 8,
+  uptime: 1,
+  call: 10,
+  reputation: 3,
+} as const;
+
+export type MiningUnitName = keyof typeof MINING_WEIGHTS;
+
+export interface MiningUnits {
+  relay: number;
+  store: number;
+  uptime: number;
+  call: number;
+  reputation: number;
+}
+
+export interface MiningConfig {
+  chainId: number;
+  contract: string;
+  reportSignerKey: string;
+  reportSignerAddress: string;
+  voucherTtlSeconds: number;
+  rewardFactor: string;
+  weights: typeof MINING_WEIGHTS;
+}
+
+function positiveInt(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+export function getMiningConfig(): MiningConfig | null {
+  const contract = process.env.MINING_CONTRACT?.trim();
+  const reportSignerKey = process.env.REPORT_SIGNER_KEY?.trim();
+  if (!contract || !reportSignerKey || !isAddress(contract)) return null;
+
+  const rewardFactor = process.env.REWARD_FACTOR || "1000000000000000";
+  try {
+    BigInt(rewardFactor);
+    const wallet = new Wallet(reportSignerKey);
+    return {
+      chainId: positiveInt(process.env.CHAIN_ID, 137),
+      contract: getAddress(contract),
+      reportSignerKey,
+      reportSignerAddress: wallet.address,
+      voucherTtlSeconds: positiveInt(process.env.VOUCHER_TTL_SECONDS, 600),
+      rewardFactor,
+      weights: MINING_WEIGHTS,
+    };
+  } catch {
+    return null;
+  }
+}

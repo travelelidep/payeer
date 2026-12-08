@@ -8,4 +8,5 @@ contracts/cache/
 contracts/out/
 contracts/lib/
 contracts/broadcast/
+contracts/deployments/
 firebase-debug.log

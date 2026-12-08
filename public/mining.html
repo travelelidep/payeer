@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="walletconnect-project-id" content="" />
+  <title>PAYEER // Minería PAYN</title>
+  <style>
+    :root {
+      --bg: #F8F9FF;
+      --panel: #FFFFFF;
+      --border: #C0C7D3;
+      --cyan: #0095E8;
+      --blue: #005E9F;
+      --emerald: #15803D;
+      --violet: #456080;
+      --amber: #B45309;
+      --red: #B91C1C;
+      --text: #181C21;
+      --muted: #404751;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+    .container { max-width: 980px; margin: 0 auto; padding: 22px 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: 1.2px; color: var(--blue); }
+    .logo span { color: var(--cyan); }
+    a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px;
+      border-radius: 999px; background: var(--panel); border: 1px solid var(--border);
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--emerald); }
+    .dot.off { background: var(--red); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; box-shadow: 0 8px 24px rgba(24, 28, 33, 0.05);
+    }
+    h1 { font-size: 1.2rem; margin-bottom: 6px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; }
+    p, small { color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .row + .row { margin-top: 10px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+    .kv:last-child { border-bottom: 0; }
+    .kv strong { font-variant-numeric: tabular-nums; }
+    button {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 10px 14px; font-weight: 700; cursor: pointer;
+    }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.green { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 0.95rem; background: #fff; color: var(--text);
+    }
+    .units { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    @media (max-width: 620px) { .units { grid-template-columns: repeat(2, 1fr); } }
+    .score {
+      margin-top: 14px; padding: 12px; border-radius: 12px;
+      background: rgba(0, 149, 232, 0.08); border: 1px solid rgba(0, 149, 232, 0.25);
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .score strong { font-size: 1.1rem; }
+    pre {
+      margin-top: 12px; background: #0F172A; color: #D7E2F0; padding: 12px;
+      border-radius: 10px; overflow: auto; font-size: 0.78rem; max-height: 280px;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .error { color: var(--red); font-weight: 600; }
+    .ok { color: var(--emerald); font-weight: 600; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .full { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">PAYEER <span>// NEXUS</span></div>
+      <div class="row">
+        <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Cargando…</span></span>
+        <a href="/">← Volver</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h1>Minería PAYN</h1>
+        <p>Acumula unidades y cobra tokens <strong>payn</strong> en Polygon. El contrato paga de su propio fondo y solo acepta vales firmados por el relé.</p>
+        <div style="margin-top:14px">
+          <div class="kv"><span>Red</span><strong id="chainName">—</strong></div>
+          <div class="kv"><span>Contrato</span><strong id="contractAddr" style="font-size:0.78rem">—</strong></div>
+          <div class="kv"><span>Fondo de recompensas</span><strong id="pool">—</strong></div>
+          <div class="kv"><span>Firmante del relé</span><strong id="signer" style="font-size:0.78rem">—</strong></div>
+          <div class="kv"><span>Tu wallet</span><strong id="walletAddr">No conectada</strong></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="primary" id="connectBtn">Conectar billetera</button>
+          <button id="importBtn" disabled>Importar PAYN en MetaMask</button>
+        </div>
+        <div class="hint">Necesitas POL en Polygon para pagar el gas de tu cobro. El contrato paga los PAYN, no el gas.</div>
+      </section>
+
+      <section class="card">
+        <h2>Unidades de minería</h2>
+        <div class="units">
+          <div><label for="relay">Relay (×5)</label><input id="relay" type="number" min="0" max="1000000" step="1" value="0" /></div>
+          <div><label for="store">Store (×8)</label><input id="store" type="number" min="0" max="1000000" step="1" value="0" /></div>
+          <div><label for="uptime">Uptime (×1)</label><input id="uptime" type="number" min="0" max="1000000" step="1" value="0" /></div>
+          <div><label for="call">Call (×10)</label><input id="call" type="number" min="0" max="1000000" step="1" value="0" /></div>
+          <div><label for="reputation">Reputation (×3)</label><input id="reputation" type="number" min="0" max="1000000" step="1" value="0" /></div>
+        </div>
+        <div class="score">
+          <div><small>Score</small><br><strong id="score">0</strong></div>
+          <div><small>Recompensa estimada</small><br><strong id="reward">0 PAYN</strong></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="green" id="claimBtn" disabled>Reclamar recompensa</button>
+          <button id="refreshBtn">Actualizar datos</button>
+        </div>
+        <div id="message" style="margin-top:12px"></div>
+      </section>
+
+      <section class="card full">
+        <h2>Registro</h2>
+        <pre id="log">Esperando acciones…</pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    window.process = window.process || { env: { NODE_ENV: 'production' } };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="/mining.js"></script>
+</body>
+</html>

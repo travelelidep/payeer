@@ -130,6 +130,120 @@ provider's webhook secret is not configured.
 - Configurable success/failure
 - Only registered when `DEMO_MODE=true`
 
+## Payeer Nexus (PAYN) — minería on-chain en Polygon
+
+Token ERC-20 **`payeer nexus` / `payn`** (18 decimales) con minería pagada por el
+propio contrato. La red por defecto es **Polygon mainnet (`chainId 137`)**, no Amoy.
+
+### Arquitectura (3 piezas)
+
+1. **Contrato** — `contracts/src/PayeerNexusToken.sol`
+   - El suministro inicial se acuña **al propio contrato** como fondo de recompensas.
+   - `claimMiningReward(...)` exige un vale firmado por `reportSigner`, con
+     `deadline`, anti-replay por `reportHash`, halving por intervalos, tope anual,
+     tope por cobro y espera entre cobros.
+   - El dueño puede pausar y ajustar firmante/parámetros, pero **no puede sacar el fondo**.
+2. **Relé** — `src/mining/voucher.ts`
+   - Firma vales con la clave secp256k1 del oráculo.
+   - Digest exacto: `keccak256(abi.encode(chainId, contract, user, reportHash, relay, store, uptime, call, reputation, deadline))`.
+3. **Frontend** — `public/mining.html` + `public/mining.js`
+   - Conecta MetaMask, añade/cambia Polygon, calcula el score, pide el vale, envía
+     `claimMiningReward`, muestra el fondo e importa el token en MetaMask.
+
+### Compilar y desplegar
+
+```bash
+cd contracts
+npm install
+npm run compile                 # genera contracts/artifacts/PayeerNexusToken.json
+cp .env.example .env
+# Edita .env: RPC_URL, DEPLOYER_KEY, OWNER_ADDRESS, REPORT_SIGNER_ADDRESS
+DRY_RUN=true npm run deploy:token   # simula, estima gas y coste; no envía
+npm run deploy:token                # despliega de verdad
+```
+
+`OWNER_ADDRESS` es obligatorio y debe ser tu cartera de MetaMask; el script no lo
+sustituye por el deployer. `DEPLOYER_KEY` solo paga el gas. `REPORT_SIGNER_ADDRESS`
+es la dirección pública del oráculo; su clave privada va únicamente en
+`REPORT_SIGNER_KEY` del servidor.
+
+El suministro es fijo: el "tope anual de emisión" limita cuántos PAYN salen del fondo
+cada año, no acuña tokens nuevos.
+
+### Configurar el relé
+
+```bash
+CHAIN_ID=137
+MINING_CONTRACT=0x...            # dirección devuelta por deploy-token.js
+REPORT_SIGNER_KEY=0x...          # clave privada del oráculo (solo servidor)
+VOUCHER_TTL_SECONDS=600
+REWARD_FACTOR=1000000000000000
+```
+
+Endpoints públicos:
+
+- `GET /api/mining/config` → `{ configured, chainId, contract, reportSigner, weights, rewardFactor }`
+- `POST /api/mining/voucher` → valida dirección/unidades, firma y devuelve el vale.
+  Si falta `MINING_CONTRACT` o `REPORT_SIGNER_KEY`, responde **503**.
+
+La interfaz está en `http://localhost:3000/mining`. Para conectar desde Chrome/Safari
+móvil sin abrir la app dentro de MetaMask, pon un Project ID gratuito de
+[Reown](https://cloud.reown.com) en `<meta name="walletconnect-project-id">` de
+`public/mining.html`. Sin ese ID, la página usa el proveedor inyectado y el enlace
+directo a MetaMask.
+
+### Prueba de extremo a extremo
+
+Con un nodo local en `chainId 137`:
+
+```bash
+anvil --chain-id 137
+npm run mining:e2e
+```
+
+El script despliega el token, comprueba metadatos, compara el digest del backend con
+`digestFor` del contrato, verifica la firma, acepta un vale válido con `staticCall`,
+rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
+
+### Gas de despliegue (referencia)
+
+- Gas estimado: **1.752.689**; con margen del 30 %: **2.278.495**.
+- A **275 gwei**: **0,626586125 POL**.
+- A **30 gwei**: **0,06835485 POL**.
+- El precio del gas en Polygon cambia; consulta `eth_gasPrice` antes de enviar.
+- El usuario necesita POL para el gas de su cobro. El contrato paga PAYN, no gas.
+
+### Seguridad y límites antes de lanzar
+
+- **Guarda las dos claves antes de desplegar.** Si pierdes la del dueño, no podrás
+  pausar ni cambiar parámetros. Si pierdes la del firmante, el fondo queda bloqueado.
+  El contrato es inmutable; no hay recuperación.
+- `REPORT_SIGNER_KEY` nunca va al frontend, al repo ni a un log. Genera la clave en
+  tu máquina con
+  `node -e "console.log(require('ethers').Wallet.createRandom().privateKey)"`,
+  guárdala en un gestor de contraseñas o copia offline, y pon solo su dirección en
+  `REPORT_SIGNER_ADDRESS`.
+- La firma es sobre el **digest crudo**, no EIP-191. `verifyMessage` no coincide;
+  usa `recoverAddress(digest, signature)`.
+- **Riesgo de Sybil (el más importante):** `POST /api/mining/voucher` es público y
+  confía en las unidades que envía el cliente, con solo un límite por IP. El contrato
+  no puede ser robado (solo paga vales firmados), pero el oráculo pagará a cualquiera
+  que pida un vale. Antes de lanzar con valor real, autentica los informes de minería
+  (firma del dispositivo, prueba de trabajo útil o un libro de unidades server-side).
+- El dueño puede pausar y cambiar parámetros. Usa una multisig o tu MetaMask, nunca
+  la wallet del servidor.
+- No hay mint posterior, impuestos ni `permit`; el suministro es fijo.
+
+### Estado de verificación
+
+- `npm test`: **27/27** (incluye 8 pruebas de vales).
+- `forge test`: **22/22** (15 del token + 7 del gateway).
+- E2E local en `chainId 137`: metadatos, digest, firma, cobro real y anti-replay OK.
+- Relé: `/api/mining/config` responde `configured:true`; el vale recupera al
+  `reportSigner`; sin configuración responde 503.
+- **No desplegado todavía en Polygon mainnet**: falta tu dirección de MetaMask y el
+  gas. No se ha usado ninguna clave privada real.
+
 ## Project Structure
 
 ```
@@ -137,6 +251,9 @@ src/
 ├── core/
 │   ├── types.ts       # Core types and interfaces
 │   └── gateway.ts     # Main gateway class
+├── mining/
+│   ├── config.ts      # Mining env/config and weights
+│   └── voucher.ts     # Raw digest (no EIP-191/712), sign and verify vouchers
 ├── providers/
 │   ├── base.ts        # Base provider adapter
 │   ├── mock.ts        # Mock provider (demo)
@@ -147,29 +264,47 @@ src/
 │   └── index.ts       # Provider factory
 ├── api/
 │   ├── handlers.ts    # API handlers
-│   └── server.ts      # HTTP server
+│   └── server.ts      # HTTP server + mining endpoints
 └── index.ts           # Main entry point
+
+public/
+├── index.html         # Payment dashboard
+├── mining.html        # PAYN mining UI
+└── mining.js          # MetaMask + voucher client
+
+contracts/
+├── src/PayeerNexusToken.sol
+├── scripts/compile.js
+├── scripts/deploy-token.js
+└── test/PayeerNexusToken.t.sol
+
+scripts/e2e-mining.ts  # End-to-end mining test
 ```
 
 ## Testing
 
 ```bash
-npm test
+npm test                 # 27 Vitest tests (gateway, webhooks, vouchers)
+cd contracts && forge test   # 22 Foundry tests (15 token + 7 gateway)
+npm run mining:e2e       # requires a local anvil on chain 137
 ```
 
 ## Smart Contracts
 
-The `contracts/` directory contains the USDT payment gateway (Hardhat + Foundry).
-It is separate from the Node gateway and must be built with its own toolchain:
+The `contracts/` directory contains two independent pieces:
+
+- `PayeerNexusToken` — ERC-20 + signed mining rewards (solc 0.8.20, OpenZeppelin 5).
+- `USDTPaymentGateway` — USDT payment gateway (Hardhat + Foundry).
 
 ```bash
 cd contracts
 npm install
-forge install foundry-rs/forge-std
-forge test
+npm run compile              # solc 0.8.20, optimizer 200, writes artifacts/
+npm run deploy:token         # PayeerNexusToken, env-driven, no keys in code
+forge test                   # both contracts
 ```
 
-Hardhat is available for compilation and deployment:
+The USDT gateway keeps using Hardhat:
 
 ```bash
 npx hardhat compile
