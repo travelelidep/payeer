@@ -76,6 +76,19 @@ export interface EligibilityCheck {
   error?: string;
 }
 
+export async function isReportClaimed(
+  provider: JsonRpcProvider,
+  contractAddress: string,
+  reportHash: string
+): Promise<boolean | null> {
+  try {
+    const contract = new Contract(contractAddress, MINING_READ_ABI, provider);
+    return Boolean(await contract.usedReports(reportHash));
+  } catch {
+    return null;
+  }
+}
+
 export async function checkClaimEligibility(
   provider: JsonRpcProvider,
   contractAddress: string,

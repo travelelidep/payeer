@@ -531,7 +531,28 @@
     }
   }
 
+  async function cancelVoucher(reportHash) {
+    if (!state.account || !reportHash) return;
+    try {
+      const res = await fetch("/api/mining/voucher/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: state.account, reportHash }),
+      });
+      const data = await res.json();
+      if (res.ok && data.restored) {
+        log("Cobro no completado: unidades restauradas.");
+        await loadVerifiedUnits();
+        await refreshEstimate();
+      }
+    } catch {
+      // The pending voucher is restored automatically after it expires.
+    }
+  }
+
   async function claim() {
+    let pendingVoucher = null;
+    let txSent = false;
     try {
       setMessage("");
       if (!state.account) await connectWallet();
@@ -633,6 +654,7 @@
         log("ERROR: " + (voucher.error || response.status));
         return;
       }
+      pendingVoucher = voucher;
       log(
         "Vale firmado recibido. Caduca en " +
           Math.max(0, voucher.deadline - Math.floor(Date.now() / 1000)) +
@@ -643,35 +665,39 @@
       }
 
       setMessage("Firmando el cobro en MetaMask…", "ok");
+      const claimHash = voucher.reportHash || reportHash;
+      const claimUnits = voucher.units || units;
       let tx;
       if (config.version === 2) {
         tx = await contract.claimMiningReward(
-          reportHash,
-          units.relay,
-          units.store,
-          units.uptime,
-          units.call,
-          units.reputation,
+          claimHash,
+          claimUnits.relay,
+          claimUnits.store,
+          claimUnits.uptime,
+          claimUnits.call,
+          claimUnits.reputation,
           voucher.referrer || ethers.ZeroAddress,
           voucher.deadline,
           voucher.signature
         );
       } else {
         tx = await contract.claimMiningReward(
-          reportHash,
-          units.relay,
-          units.store,
-          units.uptime,
-          units.call,
-          units.reputation,
+          claimHash,
+          claimUnits.relay,
+          claimUnits.store,
+          claimUnits.uptime,
+          claimUnits.call,
+          claimUnits.reputation,
           voucher.deadline,
           voucher.signature
         );
       }
+      txSent = true;
       log("Transacción enviada: " + tx.hash);
       setMessage("Esperando confirmación en Polygon…", "ok");
 
       const receipt = await tx.wait();
+      await cancelVoucher(claimHash);
       const chain = KNOWN_CHAINS[state.chainId];
       log(
         "Confirmada en el bloque " + receipt.blockNumber + ". Gas usado: " + receipt.gasUsed.toString()
@@ -686,6 +712,9 @@
       await refreshStats();
       await refreshReferral();
     } catch (error) {
+      if (pendingVoucher && !txSent) {
+        await cancelVoucher(pendingVoucher.reportHash);
+      }
       showError(error);
     }
   }

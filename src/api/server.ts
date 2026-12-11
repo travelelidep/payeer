@@ -36,12 +36,14 @@ import {
   getMiningProvider,
   getMiningStats,
   getReferralCredit,
+  isReportClaimed,
   recordFeePaid,
   recordReferralCredit,
   verifyMiningPayment,
 } from "../mining/payments.js";
 import { reportHashFor, scoreOf, signVoucher, signVoucherV2, validateUnits } from "../mining/voucher.js";
 import { createWorkSession, solveWorkSession } from "../mining/work.js";
+import { clearPendingVoucher, loadPendingVoucher, savePendingVoucher } from "../mining/pending.js";
 
 const PORT = parseInt(process.env.PORT || "3000");
 const API_KEY = process.env.API_KEY;
@@ -369,6 +371,56 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const referrer =
         referrerRaw && referrerRaw.toLowerCase() !== body.user.toLowerCase() ? referrerRaw : "";
 
+      const miningProvider = getMiningProvider();
+      const pending = await loadPendingVoucher(body.user);
+      if (pending) {
+        const claimed = await isReportClaimed(miningProvider, config.contract, pending.reportHash);
+        if (claimed === null) {
+          return sendJson(res, 503, { error: "No se pudo verificar el vale pendiente" });
+        }
+        if (claimed) {
+          await clearPendingVoucher(body.user);
+        } else if (Date.now() < pending.deadline * 1000) {
+          try {
+            const voucher =
+              config.version === 2
+                ? signVoucherV2(config, {
+                    user: body.user,
+                    referrer: referrer || undefined,
+                    reportHash: pending.reportHash,
+                    units: pending.units,
+                  })
+                : signVoucher(config, {
+                    user: body.user,
+                    reportHash: pending.reportHash,
+                    units: pending.units,
+                  });
+            await savePendingVoucher({
+              user: body.user,
+              reportHash: pending.reportHash,
+              units: pending.units,
+              deadline: voucher.deadline,
+              issuedAt: Date.now(),
+            });
+            return sendJson(res, 200, {
+              ...voucher,
+              version: config.version,
+              score: scoreOf(pending.units),
+              fee: { enabled: false, free: true },
+              referralCreditPol: null,
+              pending: true,
+            });
+          } catch (error) {
+            return sendJson(res, 400, {
+              error: error instanceof Error ? error.message : "Voucher inválido",
+            });
+          }
+        } else {
+          recordVerifiedUnits(body.user, pending.units);
+          await clearPendingVoucher(body.user);
+        }
+      }
+
       const units = await loadVerifiedUnits(body.user);
       if (!units || !hasUnits(units)) {
         return sendJson(res, 403, {
@@ -432,6 +484,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
                 units,
               })
             : signVoucher(config, { user: body.user, reportHash, units });
+        await savePendingVoucher({
+          user: body.user,
+          reportHash,
+          units,
+          deadline: voucher.deadline,
+          issuedAt: Date.now(),
+        });
         consumeVerifiedUnits(body.user, units);
         return sendJson(res, 200, {
           ...voucher,
@@ -453,6 +512,48 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
           error: error instanceof Error ? error.message : "Voucher inválido",
         });
       }
+    }
+
+    if (pathname === "/api/mining/voucher/cancel" && method === "POST") {
+      const config = getMiningConfig();
+      if (!config) {
+        return sendJson(res, 503, { error: "La minería on-chain no está configurada" });
+      }
+      const raw = await readRawBody(req);
+      let body: any;
+      try {
+        body = parseJson(raw);
+      } catch {
+        return sendJson(res, 400, { error: "JSON inválido" });
+      }
+      const user = typeof body.user === "string" ? body.user : "";
+      const reportHash = typeof body.reportHash === "string" ? body.reportHash : "";
+      if (!isAddress(user) || !isHexString(reportHash, 32)) {
+        return sendJson(res, 400, { error: "Parámetros inválidos" });
+      }
+      const pending = await loadPendingVoucher(user);
+      if (!pending || pending.reportHash.toLowerCase() !== reportHash.toLowerCase()) {
+        return sendJson(res, 200, { restored: false, claimed: false });
+      }
+      const claimed = await isReportClaimed(getMiningProvider(), config.contract, reportHash);
+      if (claimed === null) {
+        return sendJson(res, 503, {
+          error: "No se pudo verificar el cobro; no se restauraron unidades",
+        });
+      }
+      if (claimed) {
+        await clearPendingVoucher(user);
+        return sendJson(res, 200, { restored: false, claimed: true });
+      }
+      recordVerifiedUnits(user, pending.units);
+      await clearPendingVoucher(user);
+      const units = (await loadVerifiedUnits(user)) ?? emptyUnits();
+      return sendJson(res, 200, {
+        restored: true,
+        claimed: false,
+        units,
+        score: scoreOf(units),
+      });
     }
 
     if (pathname === "/api/mining/referrals" && method === "GET") {

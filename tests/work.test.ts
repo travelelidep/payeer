@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { keccak256, toUtf8Bytes } from "ethers";
 import { createWorkSession, resetWork, solveWorkSession } from "../src/mining/work.js";
 import { getVerifiedUnits, resetRewards } from "../src/mining/rewards.js";
+import { clearPendingVoucher, loadPendingVoucher, resetPendingVouchers, savePendingVoucher } from "../src/mining/pending.js";
 
 const USER = "0x000000000000000000000000000000000000dEaD";
 const OTHER = "0x0000000000000000000000000000000000000001";
@@ -80,5 +81,25 @@ describe("proof-of-work mining", () => {
     const blocked = solveWorkSession(second.sessionId, USER, "0");
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.status).toBe(429);
+  });
+});
+
+describe("pending vouchers", () => {
+  beforeEach(() => {
+    resetPendingVouchers();
+  });
+
+  it("guarda, carga y limpia un vale pendiente", async () => {
+    const voucher = {
+      user: USER,
+      reportHash: "0x" + "11".repeat(32),
+      units: { relay: 0, store: 0, uptime: 0, call: 10, reputation: 0 },
+      deadline: Math.floor(Date.now() / 1000) + 600,
+      issuedAt: Date.now(),
+    };
+    await savePendingVoucher(voucher);
+    expect(await loadPendingVoucher(USER)).toEqual(voucher);
+    await clearPendingVoucher(USER);
+    expect(await loadPendingVoucher(USER)).toBeNull();
   });
 });
