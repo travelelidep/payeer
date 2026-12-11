@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { keccak256, toUtf8Bytes } from "ethers";
 import { createWorkSession, resetWork, solveWorkSession } from "../src/mining/work.js";
 import { getVerifiedUnits, resetRewards } from "../src/mining/rewards.js";
+import { MINING_WEIGHTS } from "../src/mining/config.js";
+import { capUnitsForScore, scoreOf } from "../src/mining/voucher.js";
 import { clearPendingVoucher, loadPendingVoucher, resetPendingVouchers, savePendingVoucher } from "../src/mining/pending.js";
 
 const USER = "0x000000000000000000000000000000000000dEaD";
@@ -101,5 +103,15 @@ describe("pending vouchers", () => {
     expect(await loadPendingVoucher(USER)).toEqual(voucher);
     await clearPendingVoucher(USER);
     expect(await loadPendingVoucher(USER)).toBeNull();
+  });
+});
+
+describe("claim cap", () => {
+  it("recorta las unidades al máximo cobrable y deja el resto", () => {
+    const units = { relay: 0, store: 0, uptime: 0, call: 100010, reputation: 0 };
+    const capped = capUnitsForScore(units, 1_000_000, MINING_WEIGHTS);
+    expect(capped.call).toBe(100000);
+    expect(scoreOf(capped)).toBe(1_000_000);
+    expect(units.call - capped.call).toBe(10);
   });
 });

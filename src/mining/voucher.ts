@@ -28,6 +28,22 @@ export function scoreOf(units: MiningUnits): number {
   return UNIT_NAMES.reduce((total, name) => total + units[name] * MINING_WEIGHTS[name], 0);
 }
 
+export function capUnitsForScore(
+  units: MiningUnits,
+  maxScore: number,
+  weights: typeof MINING_WEIGHTS
+): MiningUnits {
+  const capped: MiningUnits = { relay: 0, store: 0, uptime: 0, call: 0, reputation: 0 };
+  let remaining = Math.max(0, Math.floor(maxScore));
+  for (const name of UNIT_NAMES) {
+    const weight = weights[name];
+    const take = Math.min(units[name], Math.floor(remaining / weight));
+    capped[name] = take;
+    remaining -= take * weight;
+  }
+  return capped;
+}
+
 export function validateUnits(value: unknown): MiningUnits | null {
   if (!value || typeof value !== "object") return null;
   const source = value as Record<string, unknown>;

@@ -595,15 +595,13 @@
         return;
       }
       if (reward > maxClaim) {
-        setMessage(
+        log(
           "La recompensa (" +
             ethers.formatUnits(reward, 18) +
-            " PAYN) supera el tope por cobro del contrato (" +
+            " PAYN) supera el tope por cobro (" +
             ethers.formatUnits(maxClaim, 18) +
-            " PAYN).",
-          "error"
+            " PAYN). El servidor ajustará las unidades y dejará el resto para el próximo cobro."
         );
-        return;
       }
 
       setMessage("Comprobando si puedes cobrar…", "ok");

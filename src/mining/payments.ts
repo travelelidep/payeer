@@ -76,6 +76,40 @@ export interface EligibilityCheck {
   error?: string;
 }
 
+const CLAIM_CAP_ABI = [
+  "function maxRewardPerClaim() view returns (uint256)",
+  "function rewardFactor() view returns (uint256)",
+  "function currentHalving() view returns (uint256)",
+];
+
+export interface ClaimCap {
+  maxScore: number;
+  maxRewardWei: bigint;
+}
+
+export async function getClaimCap(
+  provider: JsonRpcProvider,
+  contractAddress: string
+): Promise<ClaimCap | null> {
+  try {
+    const contract = new Contract(contractAddress, CLAIM_CAP_ABI, provider);
+    const [maxReward, factor, halvings] = await Promise.all([
+      contract.maxRewardPerClaim(),
+      contract.rewardFactor(),
+      contract.currentHalving(),
+    ]);
+    if (factor === 0n || halvings > 255n) return null;
+    const maxScoreBig = (maxReward << halvings) / factor;
+    const maxScore =
+      maxScoreBig > BigInt(Number.MAX_SAFE_INTEGER)
+        ? Number.MAX_SAFE_INTEGER
+        : Number(maxScoreBig);
+    return { maxScore, maxRewardWei: maxReward };
+  } catch {
+    return null;
+  }
+}
+
 export async function isReportClaimed(
   provider: JsonRpcProvider,
   contractAddress: string,

@@ -33,6 +33,7 @@ import {
 } from "../mining/rewards.js";
 import {
   checkClaimEligibility,
+  getClaimCap,
   getMiningProvider,
   getMiningStats,
   getReferralCredit,
@@ -41,7 +42,7 @@ import {
   recordReferralCredit,
   verifyMiningPayment,
 } from "../mining/payments.js";
-import { reportHashFor, scoreOf, signVoucher, signVoucherV2, validateUnits } from "../mining/voucher.js";
+import { capUnitsForScore, reportHashFor, scoreOf, signVoucher, signVoucherV2, validateUnits } from "../mining/voucher.js";
 import { createWorkSession, solveWorkSession } from "../mining/work.js";
 import { clearPendingVoucher, loadPendingVoucher, savePendingVoucher } from "../mining/pending.js";
 
@@ -439,6 +440,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         return sendJson(res, 400, { error: "reportHash inválido" });
       }
 
+      const claimCap = await getClaimCap(miningProvider, config.contract);
+      if (!claimCap) {
+        return sendJson(res, 503, { error: "No se pudo leer el tope de cobro del contrato" });
+      }
+      const claimUnits = capUnitsForScore(units, claimCap.maxScore, config.weights);
+      if (!hasUnits(claimUnits)) {
+        return sendJson(res, 409, { error: "Las unidades no alcanzan el mínimo de cobro" });
+      }
+
       const feeConfig = getMiningFeeConfig();
       const free = feeConfig ? isFreeMiningUser(body.user) : true;
       let referralCreditPol: string | null = null;
@@ -481,21 +491,22 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
                 user: body.user,
                 referrer: referrer || undefined,
                 reportHash,
-                units,
+                units: claimUnits,
               })
-            : signVoucher(config, { user: body.user, reportHash, units });
+            : signVoucher(config, { user: body.user, reportHash, units: claimUnits });
         await savePendingVoucher({
           user: body.user,
           reportHash,
-          units,
+          units: claimUnits,
           deadline: voucher.deadline,
           issuedAt: Date.now(),
         });
-        consumeVerifiedUnits(body.user, units);
+        consumeVerifiedUnits(body.user, claimUnits);
         return sendJson(res, 200, {
           ...voucher,
           version: config.version,
-          score: scoreOf(units),
+          score: scoreOf(claimUnits),
+          capped: scoreOf(claimUnits) < scoreOf(units),
           fee: feeConfig
             ? {
                 enabled: true,
