@@ -176,6 +176,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/verification/metadata-hash.txt": { file: "verification/metadata-hash.txt", type: "text/plain; charset=utf-8" },
       "/verification/bytecode-diff.txt": { file: "verification/bytecode-diff.txt", type: "text/plain; charset=utf-8" },
       "/verification/support-ticket.md": { file: "verification/support-ticket.md", type: "text/markdown; charset=utf-8" },
+      "/verification/support-email.eml": { file: "verification/support-email.eml", type: "message/rfc822" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {

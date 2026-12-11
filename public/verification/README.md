@@ -60,6 +60,8 @@ MATCH: the package reproduces the exact deployment artifact.
 
 Verificar el contrato manualmente con este build de import callback, o indicar el standard JSON input exacto que reproduce el artifact. Toda la evidencia está en el ZIP.
 
+Correo listo para enviar: [`support-email.eml`](support-email.eml) — incluye el ZIP adjunto. Destinatario: `support@etherscan.io`.
+
 ## Liquidez
 
 - Locker: `0xa89fdb4c8517e9cf2f308ec75d4918446528bf07`
