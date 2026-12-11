@@ -3,17 +3,17 @@ import { MiningUnits } from "./config.js";
 import { MAX_UNITS_PER_CATEGORY } from "./voucher.js";
 import { kvDelete, kvGet, kvSet } from "../core/store.js";
 
-export type UnitsMode = "verified" | "client";
-
 const UNIT_NAMES = ["relay", "store", "uptime", "call", "reputation"] as const;
 const MAX_LEDGER_UNITS_PER_CATEGORY = MAX_UNITS_PER_CATEGORY;
 
+export type UnitsMode = "verified";
+
 /**
- * Production must verify units on the server. "client" exists only for local
- * development and is refused unless explicitly enabled.
+ * Mining rewards are always server-verified. Units come from the relay ledger,
+ * never from the browser.
  */
 export function getUnitsMode(): UnitsMode {
-  return process.env.MINING_UNITS_MODE === "client" ? "client" : "verified";
+  return "verified";
 }
 
 export function getReportSecret(): string | null {

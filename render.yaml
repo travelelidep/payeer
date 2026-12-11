@@ -9,11 +9,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      # Demo mode accepts fake payments. Keep it off in production.
-      - key: DEMO_MODE
-        value: "false"
       # Choose one provider and set its credentials in the Render dashboard.
-      # The server refuses to start if no real provider is configured.
+      # Without credentials the site and mining still run; payments return 503.
       - key: DEFAULT_PROVIDER
         sync: false
       # Leave empty for a public payment page. If set, the web UI must send it.

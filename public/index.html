@@ -283,7 +283,7 @@
       </div>
 
       <div class="card">
-        <span style="color:var(--muted); font-size:0.85rem;">Volumen Simulado en Sesión</span>
+        <span style="color:var(--muted); font-size:0.85rem;">Volumen en Sesión</span>
         <div class="balance-big" id="totalVolume">$0.00</div>
         <div class="stats">
           <div class="stat"><strong id="ownerProfit">$0.00</strong><span>Tu ganancia (2%)</span></div>
@@ -391,7 +391,7 @@
 
   <div class="container">
     <div class="disclaimer">
-      <strong>Estado:</strong> pasarela en modo demo y minería PAYN en Polygon. No operamos con dinero real ni ofrecemos servicios de pago regulados hasta completar la revisión de licencias y KYC/AML por país. PAYN no es dinero ni una inversión garantizada.
+      <strong>Estado:</strong> pasarela de pagos sin proveedor configurado hasta añadir credenciales reales; la minería PAYN opera en Polygon mainnet. No operamos con dinero real ni ofrecemos servicios de pago regulados hasta completar la revisión de licencias y KYC/AML por país. PAYN no es dinero ni una inversión garantizada.
     </div>
   </div>
 
@@ -451,15 +451,23 @@
       try {
         const res = await fetch('/health');
         const data = await res.json();
-        const mode = data.demoMode ? 'MODO DEMO' : 'PRODUCCIÓN REAL';
-        document.getElementById('statusText').textContent = `Online • ${mode} • ${data.defaultProvider}`;
+        const providers = data.providers || [];
+        const mode = providers.length ? 'PRODUCCIÓN REAL' : 'SIN PROVEEDOR';
+        document.getElementById('statusText').textContent =
+          `Online • ${mode}` + (data.defaultProvider ? ` • ${data.defaultProvider}` : '');
         const select = document.getElementById('provider');
-        (data.providers || []).forEach(p => {
+        select.innerHTML = '<option value="">Por defecto (automático)</option>';
+        providers.forEach(p => {
           const opt = document.createElement('option');
           opt.value = p;
           opt.textContent = p.toUpperCase();
           select.appendChild(opt);
         });
+        if (!providers.length) {
+          const btn = document.getElementById('createBtn');
+          btn.disabled = true;
+          btn.textContent = 'Configura un proveedor real';
+        }
       } catch {
         document.getElementById('statusDot').style.background = '#ef4444';
         document.getElementById('statusText').textContent = 'Sin conexión';

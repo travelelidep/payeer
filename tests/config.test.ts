@@ -1,39 +1,44 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createGateway } from '../src/index.js';
 
-describe('Demo mode configuration', () => {
+describe('Payment provider configuration', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it('fails closed when demo mode is off and no provider is configured', () => {
-    vi.stubEnv('DEMO_MODE', 'false');
-    vi.stubEnv('DEFAULT_PROVIDER', 'mock');
+  it('starts without providers and fails closed', async () => {
     vi.stubEnv('STRIPE_SECRET_KEY', '');
     vi.stubEnv('ORCA_API_KEY', '');
     vi.stubEnv('CIRCLE_API_KEY', '');
     vi.stubEnv('BTCPAY_URL', '');
-
-    expect(() => createGateway()).toThrow(/No payment providers configured/);
-  });
-
-  it('registers the mock provider in demo mode', () => {
-    vi.stubEnv('DEMO_MODE', 'true');
+    vi.stubEnv('DEFAULT_PROVIDER', '');
 
     const gateway = createGateway();
 
-    expect(gateway.isDemoMode()).toBe(true);
-    expect(gateway.getAvailableProviders()).toContain('mock');
+    expect(gateway.getAvailableProviders()).toEqual([]);
+    expect(gateway.getDefaultProvider()).toBeNull();
+    await expect(
+      gateway.createPaymentIntent({ amount: 10, currency: 'USD', provider: 'stripe' })
+    ).rejects.toThrow(/No payment provider configured/);
   });
 
-  it('never registers the mock provider outside demo mode', () => {
-    vi.stubEnv('DEMO_MODE', 'false');
+  it('registers only a real provider when credentials exist', () => {
     vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fake');
+    vi.stubEnv('DEFAULT_PROVIDER', 'stripe');
 
     const gateway = createGateway();
 
-    expect(gateway.isDemoMode()).toBe(false);
-    expect(gateway.getAvailableProviders()).toContain('stripe');
+    expect(gateway.getAvailableProviders()).toEqual(['stripe']);
+    expect(gateway.getDefaultProvider()).toBe('stripe');
+    expect(gateway.getAvailableProviders()).not.toContain('mock');
+  });
+
+  it('ignores DEMO_MODE and never registers the mock provider', () => {
+    vi.stubEnv('DEMO_MODE', 'true');
+    vi.stubEnv('STRIPE_SECRET_KEY', '');
+
+    const gateway = createGateway();
+
     expect(gateway.getAvailableProviders()).not.toContain('mock');
   });
 });

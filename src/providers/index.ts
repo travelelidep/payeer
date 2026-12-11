@@ -1,5 +1,4 @@
 import { PaymentProviderConfig, PaymentProvider, ProviderAdapter } from "../core/types.js";
-import { MockProvider } from "./mock.js";
 import { StripeProvider } from "./stripe.js";
 import { OrcaProvider } from "./orca.js";
 import { CircleProvider } from "./circle.js";
@@ -8,9 +7,6 @@ import { BTCPayProvider } from "./btcpay.js";
 export class ProviderFactory {
   static createProvider(provider: PaymentProvider, config: PaymentProviderConfig): ProviderAdapter {
     switch (provider) {
-      case "mock":
-        return new MockProvider(config.mock);
-      
       case "stripe":
         if (!config.stripe?.secretKey) {
           throw new Error("Stripe secret key is required");
@@ -43,7 +39,6 @@ export class ProviderFactory {
   static getAvailableProviders(config: PaymentProviderConfig): PaymentProvider[] {
     const providers: PaymentProvider[] = [];
     
-    if (config.mock) providers.push("mock");
     if (config.stripe?.secretKey) providers.push("stripe");
     if (config.orca?.apiKey) providers.push("orca");
     if (config.circle?.apiKey) providers.push("circle");

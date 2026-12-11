@@ -11,8 +11,7 @@ import {
   handleGetPaymentIntent,
   handleWebhook,
   getAvailableProviders,
-  getDefaultProvider,
-  isDemoMode
+  getDefaultProvider
 } from "./handlers.js";
 import { CreatePaymentIntentParams, PaymentProvider } from "../core/types.js";
 import { formatEther, getAddress, isAddress, isHexString } from "ethers";
@@ -26,6 +25,7 @@ import {
   consumeVerifiedUnits,
   emptyUnits,
   getUnitsMode,
+  getReportSecret,
   hasUnits,
   loadVerifiedUnits,
   recordVerifiedUnits,
@@ -82,6 +82,10 @@ function isAuthorized(req: IncomingMessage): boolean {
   const providedBuf = Buffer.from(provided);
   const expectedBuf = Buffer.from(API_KEY);
   return providedBuf.length === expectedBuf.length && timingSafeEqual(providedBuf, expectedBuf);
+}
+
+function isAdminAuthorized(req: IncomingMessage): boolean {
+  return !!API_KEY && isAuthorized(req);
 }
 
 const voucherHits = new Map<string, number[]>();
@@ -222,10 +226,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         return sendJson(res, 400, { error: "Unidades inválidas" });
       }
 
-      const authorized = isAuthorized(req);
+      const authorized = isAdminAuthorized(req);
       const nonce = typeof body.nonce === "string" ? body.nonce : "";
       const signature = typeof body.signature === "string" ? body.signature : "";
-      if (!authorized && !(nonce && signature && verifyReport(user, nonce, units, signature))) {
+      const relaySecret = getReportSecret();
+      if (!authorized && !(relaySecret && nonce && signature && verifyReport(user, nonce, units, signature))) {
+        if (!API_KEY && !relaySecret) {
+          return sendJson(res, 503, {
+            error: "La minería requiere API_KEY o MINING_REPORT_SECRET para registrar unidades.",
+          });
+        }
         return sendJson(res, 401, { error: "No autorizado" });
       }
 
@@ -289,18 +299,11 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const referrer =
         referrerRaw && referrerRaw.toLowerCase() !== body.user.toLowerCase() ? referrerRaw : "";
 
-      let units = validateUnits(body.units ?? body);
-      if (getUnitsMode() === "verified") {
-        const ledger = await loadVerifiedUnits(body.user);
-        if (!ledger || !hasUnits(ledger)) {
-          return sendJson(res, 403, {
-            error: "La wallet no tiene unidades verificadas por el servidor",
-          });
-        }
-        units = ledger;
-      }
-      if (!units) {
-        return sendJson(res, 400, { error: "Unidades inválidas" });
+      const units = await loadVerifiedUnits(body.user);
+      if (!units || !hasUnits(units)) {
+        return sendJson(res, 403, {
+          error: "La wallet no tiene unidades verificadas por el servidor",
+        });
       }
 
       let reportHash = body.reportHash;
@@ -359,9 +362,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
                 units,
               })
             : signVoucher(config, { user: body.user, reportHash, units });
-        if (getUnitsMode() === "verified") {
-          consumeVerifiedUnits(body.user, units);
-        }
+        consumeVerifiedUnits(body.user, units);
         return sendJson(res, 200, {
           ...voucher,
           version: config.version,
@@ -405,8 +406,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
 
     // Audit log (requires API_KEY)
     if (pathname === "/api/audit" && method === "GET") {
-      if (!isAuthorized(req)) {
-        return sendJson(res, 401, { error: "Unauthorized" });
+      if (!isAdminAuthorized(req)) {
+        return sendJson(res, API_KEY ? 401 : 503, {
+          error: API_KEY ? "Unauthorized" : "Audit log requires API_KEY",
+        });
       }
       const limit = Math.min(Number(query.limit) || 100, 500);
       return sendJson(res, 200, { entries: await getAuditMerged(limit) });
@@ -416,7 +419,6 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     if (pathname === "/health" && method === "GET") {
       return sendJson(res, 200, {
         status: "ok",
-        demoMode: isDemoMode(),
         providers: getAvailableProviders(),
         defaultProvider: getDefaultProvider(),
       });
@@ -441,6 +443,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       if (!paymentLimiter.allow(ip)) {
         audit({ actor: ip, action: "payment.create", outcome: "denied", details: { reason: "rate_limit" } });
         return sendJson(res, 429, { error: "Too many requests" });
+      }
+
+      if (getAvailableProviders().length === 0) {
+        return sendJson(res, 503, {
+          error:
+            "No hay proveedor de pagos configurado. Configura Stripe, OrcaRail, Circle o BTCPay en las variables de entorno.",
+        });
       }
 
       const raw = await readRawBody(req);
@@ -554,9 +563,12 @@ const server = createServer(handleRequest);
 
 server.listen(PORT, () => {
   console.log("Payeer Payment Gateway running on http://localhost:" + PORT);
-  console.log("Demo mode: " + isDemoMode());
-  console.log("Available providers: " + getAvailableProviders().join(", "));
-  console.log("Default provider: " + getDefaultProvider());
+  const providers = getAvailableProviders();
+  console.log("Available providers: " + (providers.join(", ") || "none"));
+  console.log("Default provider: " + (getDefaultProvider() || "none"));
+  if (!providers.length) {
+    console.warn("No payment provider configured. Payment endpoints will return 503.");
+  }
 });
 
 export { server };

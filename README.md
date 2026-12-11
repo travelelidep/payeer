@@ -1,12 +1,11 @@
 # Payeer Payment Gateway
 
-Multi-provider payment processing gateway supporting Stripe, OrcaRail, Circle, BTCPay Server, and a mock provider for development.
+Multi-provider payment processing gateway supporting Stripe, OrcaRail, Circle and BTCPay Server.
 
 ## Features
 
-- **Multiple Providers**: Stripe, OrcaRail, Circle, BTCPay Server, Mock
+- **Multiple Providers**: Stripe, OrcaRail, Circle, BTCPay Server
 - **Unified API**: Same interface for all providers
-- **Demo Mode**: Mock provider for development without real credentials
 - **Webhooks**: Handle provider webhooks with signature verification
 - **API Key Protection**: Optional key for payment endpoints
 - **Idempotent Payments**: `Idempotency-Key` header prevents duplicate charges
@@ -30,20 +29,17 @@ npm run dev
 
 ## Configuration
 
-Demo mode is opt-in. Set `DEMO_MODE=true` in `.env` to use the mock provider.
-When demo mode is off, the mock provider is not registered at all, so it cannot
-process real traffic.
-
-For production, configure at least one real provider and disable demo mode:
+Configure at least one real provider. Without credentials the server still
+starts and serves the site and `/mining`, but payment endpoints return `503`
+instead of simulating money.
 
 ```env
-DEMO_MODE=false
 DEFAULT_PROVIDER=stripe
 STRIPE_SECRET_KEY=sk_live_xxx
 STRIPE_PUBLISHABLE_KEY=pk_live_xxx
 STRIPE_WEBHOOK_SECRET=whsec_xxx
 
-# Recommended: protect payment endpoints
+# Recommended: protect payment endpoints and the audit log
 API_KEY=your-strong-random-key
 ```
 
@@ -55,8 +51,8 @@ the web UI and the provider webhooks stay public.
 
 `render.yaml` defines the `payeer` web service on an always-on `starter` plan
 (the free plan sleeps and drops in-memory state) plus a managed Postgres
-`payeer-db` with daily backups. The blueprint sets `DEMO_MODE=false`; a real
-provider must be configured or the server will not start. In the Render dashboard,
+`payeer-db` with daily backups. A real provider must be configured; otherwise
+payments return `503` while the rest of the site keeps running. In the Render dashboard,
 set:
 
 - `DEFAULT_PROVIDER` = `stripe` (or `orca`, `circle`, `btcpay`).
@@ -68,9 +64,9 @@ set:
   trusted relay that records mining units.
 - `DATABASE_URL` is wired automatically from `payeer-db`.
 
-Do not set `DEMO_MODE=true` on a public service: the mock provider simulates
-payments and `/health` reports `demoMode:true`. If `/mining` returns 404,
-Render is running an older commit; deploy the latest branch.
+Without provider credentials, `/health` reports an empty `providers` array and
+the payment page shows `SIN PROVEEDOR`. If `/mining` returns 404, Render is
+running an older commit; deploy the latest branch.
 
 ## Tarifas
 
@@ -115,12 +111,12 @@ Response:
 
 ```json
 {
-  "id": "pi_mock_1234567890_abc123",
+  "id": "pi_1234567890_abc123",
   "amount": 10,
   "currency": "USD",
-  "provider": "mock",
+  "provider": "stripe",
   "status": "pending",
-  "clientSecret": "mock_secret_1234567890_abc123",
+  "clientSecret": "pi_1234567890_abc123_secret_xyz",
   "createdAt": "2024-01-15T10:30:00.000Z",
   "updatedAt": "2024-01-15T10:30:00.000Z"
 }
@@ -129,7 +125,7 @@ Response:
 ## Confirming a Payment
 
 ```bash
-curl -X POST http://localhost:3000/payment-intents/pi_mock_1234567890_abc123/confirm
+curl -X POST http://localhost:3000/payment-intents/pi_1234567890_abc123/confirm
 ```
 
 ## Webhooks
@@ -167,12 +163,6 @@ provider's webhook secret is not configured.
 - Self-hosted, 0% fee
 - No custody, you reconcile
 - Bitcoin + Lightning
-
-### Mock
-- Local simulator
-- No real money
-- Configurable success/failure
-- Only registered when `DEMO_MODE=true`
 
 ## Payeer Nexus (PAYN) — minería on-chain en Polygon
 
@@ -269,7 +259,8 @@ El contrato v1 queda deprecado; su pool no se migra automáticamente.
 - Límites: 1.000 PAYN por cobro, 1 hora de cooldown, 100.000 PAYN/año y halving
   anual.
 - PAYN no es dinero: su valor depende de que exista mercado/liquidez. La comisión
-  en POL es el ingreso real del owner; el 2% del dashboard sigue siendo simulado.
+  en POL es el ingreso real del owner; el 2% del dashboard es una estimación y el
+  ingreso real se liquida fuera de la app.
 
 Endpoints públicos:
 
@@ -282,6 +273,16 @@ Endpoints públicos:
   Si falta `MINING_CONTRACT` o `REPORT_SIGNER_KEY`, responde **503**. En modo
   `verified`, responde **403** si la wallet no tiene unidades registradas.
 - `GET /api/audit?limit=100` → registro de auditoría. Requiere `API_KEY`.
+
+El relé puede registrar unidades con el script incluido:
+
+```bash
+MINING_REPORT_SECRET=... npm run mining:report -- \
+  --url https://payeer.onrender.com --user 0x... --call 100000
+```
+
+La página `/mining` ya no acepta unidades escritas a mano: muestra solo las que
+el relé registró en el servidor.
 
 La interfaz está en `http://localhost:3000/mining`. Si no hay proveedor inyectado,
 la página usa el MetaMask SDK: abre MetaMask para confirmar y vuelve automáticamente
@@ -332,7 +333,7 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
 
 ### Estado de verificación
 
-- `npm test`: **35/35**.
+- `npm test`: **48/48**.
 - `forge test`: **37/37** (15 del token v1 + 15 del token v2 + 7 del gateway).
 - Vales v2 verificados contra el contrato desplegado: la firma recupera al
   `reportSigner`; cobro real simulado en fork de Polygon con split 90/5/5 OK.
@@ -360,7 +361,7 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
 
 Ver [`COMPLIANCE.md`](./COMPLIANCE.md). La revisión legal de licencias y AML por
 país es externa y bloqueante antes de operar con dinero real. La app muestra un
-aviso visible mientras siga en modo demo.
+aviso visible mientras no haya proveedor configurado y la revisión esté completa.
 
 ## Project Structure
 
@@ -374,7 +375,6 @@ src/
 │   └── voucher.ts     # Raw digest (no EIP-191/712), sign and verify vouchers
 ├── providers/
 │   ├── base.ts        # Base provider adapter
-│   ├── mock.ts        # Mock provider (demo)
 │   ├── stripe.ts      # Stripe adapter
 │   ├── orca.ts        # OrcaRail adapter
 │   ├── circle.ts      # Circle adapter
@@ -402,7 +402,7 @@ scripts/e2e-mining.ts  # End-to-end mining test
 ## Testing
 
 ```bash
-npm test                 # 27 Vitest tests (gateway, webhooks, vouchers)
+npm test                 # 48 Vitest tests (gateway, webhooks, mining, security)
 cd contracts && forge test   # 22 Foundry tests (15 token + 7 gateway)
 npm run mining:e2e       # requires a local anvil on chain 137
 ```

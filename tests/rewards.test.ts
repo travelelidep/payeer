@@ -26,10 +26,10 @@ describe("Server-verified mining rewards", () => {
     delete process.env.MINING_REPORT_SECRET;
   });
 
-  it("defaults to verified mode", () => {
+  it("always uses verified mode", () => {
     expect(getUnitsMode()).toBe("verified");
     process.env.MINING_UNITS_MODE = "client";
-    expect(getUnitsMode()).toBe("client");
+    expect(getUnitsMode()).toBe("verified");
   });
 
   it("records and consumes verified units", () => {

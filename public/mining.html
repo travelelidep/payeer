@@ -168,13 +168,13 @@
       </section>
 
       <section class="card">
-        <h2>Unidades de minería</h2>
+        <h2>Unidades verificadas</h2>
         <div class="units">
-          <div><label for="relay">Relay (×5)</label><input id="relay" type="number" min="0" max="1000000" step="1" value="0" /></div>
-          <div><label for="store">Store (×8)</label><input id="store" type="number" min="0" max="1000000" step="1" value="0" /></div>
-          <div><label for="uptime">Uptime (×1)</label><input id="uptime" type="number" min="0" max="1000000" step="1" value="0" /></div>
-          <div><label for="call">Call (×10)</label><input id="call" type="number" min="0" max="1000000" step="1" value="0" /></div>
-          <div><label for="reputation">Reputation (×3)</label><input id="reputation" type="number" min="0" max="1000000" step="1" value="0" /></div>
+          <div><small>Relay (×5)</small><br><strong id="verifiedRelay">0</strong></div>
+          <div><small>Store (×8)</small><br><strong id="verifiedStore">0</strong></div>
+          <div><small>Uptime (×1)</small><br><strong id="verifiedUptime">0</strong></div>
+          <div><small>Call (×10)</small><br><strong id="verifiedCall">0</strong></div>
+          <div><small>Reputation (×3)</small><br><strong id="verifiedReputation">0</strong></div>
         </div>
         <div class="score">
           <div><small>Score</small><br><strong id="score">0</strong></div>
@@ -182,10 +182,9 @@
         </div>
         <div class="row" style="margin-top:14px">
           <button class="green" id="claimBtn" disabled>Reclamar recompensa</button>
-          <button id="maxClaimBtn" type="button">Máximo por cobro (1.000 PAYN)</button>
           <button id="refreshBtn">Actualizar datos</button>
         </div>
-        <div class="hint">El preset pone Call=100.000 para que el cobro sea 1.000 PAYN, el tope por cobro del contrato.</div>
+        <div class="hint">El servidor solo firma unidades registradas por el relé. No se pueden editar desde el navegador.</div>
         <div id="unitsModeInfo" class="hint"></div>
         <div id="message" style="margin-top:12px"></div>
       </section>

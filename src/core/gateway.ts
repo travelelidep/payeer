@@ -4,7 +4,7 @@ import { ProviderFactory } from "../providers/index.js";
 export class PaymentGateway {
   private config: PaymentGatewayConfig;
   private providers: Map<PaymentProvider, ProviderAdapter> = new Map();
-  private defaultProvider: PaymentProvider;
+  private defaultProvider: PaymentProvider | null;
   
   constructor(config: PaymentGatewayConfig) {
     this.config = config;
@@ -25,10 +25,12 @@ export class PaymentGateway {
     }
     
     if (this.providers.size === 0) {
-      throw new Error("No payment providers configured");
+      console.warn("No payment providers configured. Payment endpoints will fail closed.");
+      this.defaultProvider = null;
+      return;
     }
-    
-    if (!this.providers.has(this.defaultProvider)) {
+
+    if (!this.defaultProvider || !this.providers.has(this.defaultProvider)) {
       const firstProvider = this.providers.keys().next().value;
       if (firstProvider) {
         this.defaultProvider = firstProvider;
@@ -38,13 +40,18 @@ export class PaymentGateway {
   }
   
   async createPaymentIntent(params: CreatePaymentIntentParams): Promise<PaymentIntent> {
-    const provider = params.provider || this.defaultProvider;
-    const adapter = this.providers.get(provider);
-    
-    if (!adapter) {
-      throw new Error("Provider " + provider + " not available");
+    if (this.providers.size === 0) {
+      throw new Error(
+        "No payment provider configured. Set STRIPE_SECRET_KEY, ORCA_API_KEY, CIRCLE_API_KEY or BTCPAY_*."
+      );
     }
-    
+    const provider = params.provider || this.defaultProvider;
+    const adapter = provider ? this.providers.get(provider) : undefined;
+
+    if (!adapter) {
+      throw new Error("Provider " + (provider || "default") + " not available");
+    }
+
     return adapter.createPaymentIntent(params);
   }
   
@@ -97,11 +104,7 @@ export class PaymentGateway {
     return Array.from(this.providers.keys());
   }
   
-  getDefaultProvider(): PaymentProvider {
+  getDefaultProvider(): PaymentProvider | null {
     return this.defaultProvider;
-  }
-  
-  isDemoMode(): boolean {
-    return this.config.demoMode;
   }
 }

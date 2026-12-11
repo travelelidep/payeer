@@ -47,6 +47,7 @@
     referrer: null,
     fee: { enabled: false, free: true },
     unitsMode: "verified",
+    verifiedUnits: { relay: 0, store: 0, uptime: 0, call: 0, reputation: 0 },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -103,18 +104,24 @@
     return UNIT_NAMES.reduce((total, name) => total + units[name] * (w[name] || 0), 0);
   }
 
-  function unitsFromForm() {
-    const units = {};
+  const VERIFIED_IDS = {
+    relay: "verifiedRelay",
+    store: "verifiedStore",
+    uptime: "verifiedUptime",
+    call: "verifiedCall",
+    reputation: "verifiedReputation",
+  };
+
+  function emptyUnits() {
+    return { relay: 0, store: 0, uptime: 0, call: 0, reputation: 0 };
+  }
+
+  function setVerifiedUnits(units) {
+    state.verifiedUnits = { ...emptyUnits(), ...(units || {}) };
     for (const name of UNIT_NAMES) {
-      const raw = $(name).value.trim();
-      const value = Number(raw === "" ? "0" : raw);
-      if (!Number.isSafeInteger(value) || value < 0 || value > MAX_UNITS) {
-        setMessage("El valor de " + name + " debe ser un entero entre 0 y 1.000.000.", "error");
-        return null;
-      }
-      units[name] = value;
+      const el = $(VERIFIED_IDS[name]);
+      if (el) el.textContent = String(state.verifiedUnits[name] || 0);
     }
-    return units;
   }
 
   function parseReferrer() {
@@ -239,10 +246,13 @@
   }
 
   async function refreshEstimate() {
-    const units = unitsFromForm();
-    if (!units) return;
+    const units = state.verifiedUnits;
     const score = scoreOf(units);
     $("score").textContent = String(score);
+    if (score <= 0) {
+      $("reward").textContent = "0 PAYN";
+      return;
+    }
 
     const config = state.config;
     if (config && config.contract) {
@@ -324,20 +334,19 @@
   }
 
   async function loadVerifiedUnits() {
-    if (!state.account) return;
-    if (state.unitsMode !== "verified") {
+    if (!state.account) {
+      setVerifiedUnits(emptyUnits());
+      $("claimBtn").disabled = true;
       const info = $("unitsModeInfo");
-      if (info) info.textContent = "Modo desarrollo: las unidades se aceptan del cliente. No usar en producción.";
+      if (info) info.textContent = "Conecta tu wallet para ver tus unidades verificadas.";
+      refreshEstimate();
       return;
     }
     try {
       const res = await fetch("/api/mining/units?user=" + encodeURIComponent(state.account));
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const units = data.units || {};
-      for (const name of UNIT_NAMES) {
-        if (units[name] != null) $(name).value = String(units[name]);
-      }
+      setVerifiedUnits(data.units || {});
       const score = Number(data.score) || 0;
       const info = $("unitsModeInfo");
       if (info) {
@@ -345,9 +354,14 @@
           ? "Unidades verificadas por el servidor. Score: " + score + "."
           : "Sin unidades verificadas. El relé debe registrarlas antes de cobrar.";
       }
+      $("claimBtn").disabled = score <= 0;
       refreshEstimate();
     } catch {
-      // The ledger is optional for the UI.
+      setVerifiedUnits(emptyUnits());
+      $("claimBtn").disabled = true;
+      const info = $("unitsModeInfo");
+      if (info) info.textContent = "No se pudieron cargar las unidades verificadas.";
+      refreshEstimate();
     }
   }
 
@@ -405,10 +419,9 @@
         throw new Error("La minería on-chain no está configurada en el relé.");
       }
 
-      const units = unitsFromForm();
-      if (!units) return;
+      const units = state.verifiedUnits;
       if (scoreOf(units) <= 0) {
-        setMessage("Agrega al menos una unidad antes de reclamar.", "error");
+        setMessage("El relé aún no ha registrado unidades verificadas para tu wallet.", "error");
         return;
       }
 
@@ -543,7 +556,7 @@
       if (chain) log("Explorador: " + chain.explorer + "/tx/" + receipt.hash);
 
       setMessage("Cobrado. Revisa tu wallet.", "ok");
-      for (const name of UNIT_NAMES) $(name).value = "0";
+      setVerifiedUnits(emptyUnits());
       await refreshOnChain();
       await loadVerifiedUnits();
       await refreshEstimate();
@@ -600,11 +613,6 @@
 
     $("connectBtn").addEventListener("click", connectWallet);
     $("claimBtn").addEventListener("click", claim);
-    $("maxClaimBtn").addEventListener("click", () => {
-      for (const name of UNIT_NAMES) $(name).value = "0";
-      $("call").value = "100000";
-      refreshEstimate();
-    });
     $("importBtn").addEventListener("click", importToken);
     $("copyRefBtn").addEventListener("click", copyReferral);
     $("refreshBtn").addEventListener("click", async () => {
@@ -619,8 +627,6 @@
         showError(error);
       }
     });
-    for (const name of UNIT_NAMES) $(name).addEventListener("input", refreshEstimate);
-
     try {
       await loadConfig();
       await loadVerifiedUnits();

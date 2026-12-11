@@ -17,9 +17,6 @@ export function getGateway(): PaymentGateway {
 }
 
 function loadConfig(overrides?: Partial<PaymentGatewayConfig>): PaymentGatewayConfig {
-  // Demo mode is opt-in: only enabled when explicitly requested.
-  const demoMode = overrides?.demoMode ?? process.env.DEMO_MODE === "true";
-  
   const providers: PaymentProviderConfig = {
     stripe: process.env.STRIPE_SECRET_KEY ? {
       secretKey: process.env.STRIPE_SECRET_KEY,
@@ -44,21 +41,11 @@ function loadConfig(overrides?: Partial<PaymentGatewayConfig>): PaymentGatewayCo
     } : undefined,
   };
   
-  const defaultProvider = (process.env.DEFAULT_PROVIDER as PaymentProvider) ||
-    (demoMode ? "mock" : "stripe");
-  
-  // The mock provider simulates money and must never be available outside demo mode.
-  if (demoMode) {
-    providers.mock = {
-      delay: parseInt(process.env.MOCK_DELAY || "100"),
-      shouldSucceed: process.env.MOCK_SHOULD_SUCCEED !== "false",
-    };
-  }
+  const defaultProvider = (process.env.DEFAULT_PROVIDER as PaymentProvider) || null;
 
   return {
     defaultProvider,
     providers,
-    demoMode,
     ...overrides,
   };
 }

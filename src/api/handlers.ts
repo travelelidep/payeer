@@ -30,7 +30,3 @@ export function getAvailableProviders() {
 export function getDefaultProvider() {
   return gateway.getDefaultProvider();
 }
-
-export function isDemoMode() {
-  return gateway.isDemoMode();
-}

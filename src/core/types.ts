@@ -1,4 +1,4 @@
-export type PaymentProvider = 'stripe' | 'orca' | 'circle' | 'btcpay' | 'mock';
+export type PaymentProvider = 'stripe' | 'orca' | 'circle' | 'btcpay';
 
 export interface PaymentIntent {
   id: string;
@@ -50,10 +50,6 @@ export interface PaymentProviderConfig {
     storeId: string;
     webhookSecret?: string;
   };
-  mock?: {
-    delay?: number;
-    shouldSucceed?: boolean;
-  };
 }
 
 export interface ProviderAdapter {
@@ -72,7 +68,6 @@ export interface WebhookEvent {
 }
 
 export interface PaymentGatewayConfig {
-  defaultProvider: PaymentProvider;
+  defaultProvider: PaymentProvider | null;
   providers: PaymentProviderConfig;
-  demoMode: boolean;
 }
