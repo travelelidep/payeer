@@ -49,6 +49,8 @@
     fee: { enabled: false, free: true },
     unitsMode: "verified",
     verifiedUnits: { relay: 0, store: 0, uptime: 0, call: 0, reputation: 0 },
+    miningActive: false,
+    miningStats: { solved: 0, gained: 0, startedAt: 0 },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -67,6 +69,20 @@
     const isAdmin = state.account.toLowerCase() === ADMIN_WALLET;
     badge.textContent = isAdmin ? "Administrador" : "Usuario";
     badge.style.display = "inline-block";
+  }
+
+  function setMiningStatus(text) {
+    const el = $("miningStatus");
+    if (el) el.textContent = text;
+  }
+
+  function updateMiningButtons() {
+    const start = $("startMiningBtn");
+    const stop = $("stopMiningBtn");
+    if (!start || !stop) return;
+    start.disabled = !state.account || state.miningActive;
+    stop.disabled = !state.miningActive;
+    start.textContent = state.miningActive ? "Minando…" : "Iniciar minado";
   }
 
   function log(message) {
@@ -378,6 +394,98 @@
     }
   }
 
+  async function requestWorkChallenge() {
+    const res = await fetch("/api/mining/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user: state.account }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "No se pudo iniciar el reto");
+    return data;
+  }
+
+  async function solveWorkChallenge(challenge, difficulty) {
+    const prefix = "0".repeat(difficulty);
+    let nonce = 0;
+    const started = performance.now();
+    while (state.miningActive) {
+      const hash = ethers.keccak256(ethers.toUtf8Bytes(challenge + ":" + nonce));
+      if (hash.slice(2, 2 + difficulty) === prefix) {
+        return { nonce: String(nonce), hash, ms: performance.now() - started };
+      }
+      nonce += 1;
+      if ((nonce & 2047) === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return null;
+  }
+
+  async function miningLoop() {
+    while (state.miningActive) {
+      try {
+        const challenge = await requestWorkChallenge();
+        if (!state.miningActive) break;
+        setMiningStatus("Resolviendo reto " + challenge.sessionId.slice(0, 8) + "…");
+        const solution = await solveWorkChallenge(challenge.challenge, challenge.difficulty);
+        if (!solution || !state.miningActive) break;
+        const res = await fetch("/api/mining/solve", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user: state.account,
+            sessionId: challenge.sessionId,
+            nonce: solution.nonce,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "El servidor rechazó el reto");
+        state.miningStats.solved += 1;
+        state.miningStats.gained += Number(data.gained || 0);
+        setVerifiedUnits(data.units);
+        await refreshEstimate();
+        setMiningStatus(
+          "Minando · " +
+            state.miningStats.solved +
+            " retos · +" +
+            state.miningStats.gained +
+            " unidades call · " +
+            Math.round(solution.ms) +
+            " ms"
+        );
+        log("Reto verificado: +" + data.gained + " unidades call. Score " + data.score + ".");
+        await new Promise((resolve) => setTimeout(resolve, 2700));
+      } catch (error) {
+        if (!state.miningActive) break;
+        setMiningStatus("Minado en pausa: " + (error.message || error));
+        log("Minado: " + (error.message || error));
+        await new Promise((resolve) => setTimeout(resolve, 3500));
+      }
+    }
+    updateMiningButtons();
+  }
+
+  function startMining() {
+    if (!state.account) {
+      setMessage("Conecta tu wallet para iniciar el minado.", "error");
+      return;
+    }
+    if (state.miningActive) return;
+    state.miningActive = true;
+    state.miningStats = { solved: 0, gained: 0, startedAt: Date.now() };
+    updateMiningButtons();
+    setMiningStatus("Iniciando minado verificado…");
+    log("Minado iniciado. Cada reto se verifica en el servidor.");
+    void miningLoop();
+  }
+
+  function stopMining() {
+    if (!state.miningActive) return;
+    state.miningActive = false;
+    updateMiningButtons();
+    setMiningStatus("Minado detenido. Unidades ganadas: " + state.miningStats.gained + ".");
+    log("Minado detenido.");
+  }
+
   async function connectInjected(provider, preloadedAccounts) {
     const accounts = preloadedAccounts?.length
       ? preloadedAccounts
@@ -392,6 +500,7 @@
     $("walletAddr").textContent = short(state.account);
     $("connectBtn").textContent = short(state.account);
     updateRole();
+    updateMiningButtons();
     log("Wallet conectada: " + state.account);
 
     await ensureChain(provider);
@@ -626,6 +735,8 @@
     parseReferrer();
 
     $("connectBtn").addEventListener("click", connectWallet);
+    $("startMiningBtn").addEventListener("click", startMining);
+    $("stopMiningBtn").addEventListener("click", stopMining);
     $("claimBtn").addEventListener("click", claim);
     $("importBtn").addEventListener("click", importToken);
     $("copyRefBtn").addEventListener("click", copyReferral);

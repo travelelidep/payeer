@@ -41,6 +41,7 @@ import {
   verifyMiningPayment,
 } from "../mining/payments.js";
 import { reportHashFor, scoreOf, signVoucher, signVoucherV2, validateUnits } from "../mining/voucher.js";
+import { createWorkSession, solveWorkSession } from "../mining/work.js";
 
 const PORT = parseInt(process.env.PORT || "3000");
 const API_KEY = process.env.API_KEY;
@@ -105,6 +106,20 @@ function allowVoucher(ip: string): boolean {
 function getClientIp(req: IncomingMessage): string {
   const forwarded = getHeader(req, "x-forwarded-for");
   return forwarded.split(",")[0].trim() || req.socket.remoteAddress || "unknown";
+}
+
+const workHits = new Map<string, number[]>();
+
+function allowWorkStart(ip: string): boolean {
+  const now = Date.now();
+  const recent = (workHits.get(ip) || []).filter(timestamp => now - timestamp < 60_000);
+  if (recent.length >= 60) {
+    workHits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  workHits.set(ip, recent);
+  return true;
 }
 
 const paymentLimiter = new RateLimiter(30, 60_000);
@@ -247,6 +262,61 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         details: { user: getAddress(user) },
       });
       return sendJson(res, 200, { user: getAddress(user), units: total, score: scoreOf(total) });
+    }
+
+    if (pathname === "/api/mining/start" && method === "POST") {
+      if (!allowWorkStart(getClientIp(req))) {
+        return sendJson(res, 429, { error: "Demasiadas solicitudes, intenta de nuevo en un minuto" });
+      }
+      const raw = await readRawBody(req);
+      let body: any;
+      try {
+        body = parseJson(raw);
+      } catch {
+        return sendJson(res, 400, { error: "JSON inválido" });
+      }
+      const user = typeof body.user === "string" ? body.user : "";
+      if (!isAddress(user)) {
+        return sendJson(res, 400, { error: "Dirección inválida" });
+      }
+      const challenge = createWorkSession(user);
+      if ("error" in challenge) {
+        return sendJson(res, 403, { error: challenge.error });
+      }
+      return sendJson(res, 200, challenge);
+    }
+
+    if (pathname === "/api/mining/solve" && method === "POST") {
+      const raw = await readRawBody(req);
+      let body: any;
+      try {
+        body = parseJson(raw);
+      } catch {
+        return sendJson(res, 400, { error: "JSON inválido" });
+      }
+      const user = typeof body.user === "string" ? body.user : "";
+      const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+      const nonce = typeof body.nonce === "string" ? body.nonce : "";
+      if (!isAddress(user) || !sessionId || !nonce) {
+        return sendJson(res, 400, { error: "Parámetros inválidos" });
+      }
+      const result = solveWorkSession(sessionId, user, nonce);
+      if (!result.ok) {
+        return sendJson(res, result.status, { error: result.error });
+      }
+      audit({
+        actor: "pow",
+        action: "mining.work",
+        outcome: "ok",
+        details: { user: getAddress(user), gained: result.gained },
+      });
+      return sendJson(res, 200, {
+        user: getAddress(user),
+        units: result.units,
+        score: result.score,
+        gained: result.gained,
+        hash: result.hash,
+      });
     }
 
     if (pathname === "/api/mining/eligibility" && method === "GET") {
