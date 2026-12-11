@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Añadir liquidez PAYN · QuickSwap</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0b1220; color: #e8eefc;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 18px 20px; border-bottom: 1px solid #22304d;
+      background: #0e1728; position: sticky; top: 0; z-index: 2;
+    }
+    header img { width: 40px; height: 40px; border-radius: 50%; }
+    header strong { font-size: 18px; }
+    header span { color: #8fa3c8; font-size: 13px; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px; }
+    .card {
+      background: #121b2e; border: 1px solid #22304d; border-radius: 16px;
+      padding: 20px; margin-bottom: 16px;
+    }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    .hint { color: #8fa3c8; font-size: 13px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #22304d; }
+    .kv:last-child { border-bottom: 0; }
+    .kv span { color: #8fa3c8; }
+    label { display: block; margin: 12px 0 4px; color: #b9c7e2; font-size: 13px; }
+    input {
+      width: 100%; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid #2b3d60; background: #0b1220; color: #e8eefc;
+      font-size: 16px; outline: none;
+    }
+    input:focus { border-color: #f5b301; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    button {
+      border: 0; border-radius: 10px; padding: 12px 16px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .primary { background: #f5b301; color: #0b1220; width: 100%; margin-top: 16px; }
+    .secondary { background: #1b2942; color: #e8eefc; }
+    .ok { color: #4ade80; }
+    .error { color: #f87171; }
+    a { color: #f5b301; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    li { margin: 6px 0; color: #c7d4ea; }
+    pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-size: 12px; color: #b9c7e2; max-height: 220px; overflow: auto;
+    }
+    .badge { background: #1b2942; color: #f5b301; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/payn-logo.png" alt="PAYN" />
+    <div>
+      <strong>Liquidez PAYN</strong><br />
+      <span>QuickSwap · Polygon · PAYN/WPOL</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>Crea el par PAYN/WPOL</h1>
+      <p class="hint">
+        Esto añade liquidez real en QuickSwap y permite comprar y vender PAYN. Es la señal más
+        importante para que MetaMask/Blockaid dejen de marcar el token como riesgo.
+      </p>
+      <div class="row">
+        <button id="connectBtn" type="button">Conectar wallet</button>
+        <button id="addTokenBtn" class="secondary" type="button">Añadir PAYN a MetaMask</button>
+      </div>
+      <div class="kv"><span>Wallet</span><strong id="walletAddr">No conectada</strong></div>
+      <div class="kv"><span>PAYN disponible</span><strong id="paynBalance">—</strong></div>
+      <div class="kv"><span>POL disponible</span><strong id="polBalance">—</strong></div>
+      <div class="kv"><span>Red</span><strong id="chainInfo">Polygon (137)</strong></div>
+    </section>
+
+    <section class="card">
+      <h2>Montos</h2>
+      <label for="paynAmount">PAYN a aportar</label>
+      <input id="paynAmount" value="10000" inputmode="decimal" />
+      <label for="polAmount">POL a aportar</label>
+      <input id="polAmount" value="100" inputmode="decimal" />
+      <label for="slippage">Slippage (%)</label>
+      <input id="slippage" value="1" inputmode="decimal" />
+      <div class="kv"><span>Precio inicial</span><strong id="priceInfo">—</strong></div>
+      <div id="pairInfo" class="hint">Comprobando par…</div>
+      <button id="addBtn" class="primary" type="button">Añadir liquidez</button>
+      <div id="status" class="hint"></div>
+    </section>
+
+    <section class="card">
+      <h2>Después de añadir liquidez</h2>
+      <ul>
+        <li>Bloquea los LP tokens en <a href="https://app.team.finance/" target="_blank" rel="noopener">Team.Finance</a> o Unicrypt.</li>
+        <li>Verifica el contrato en <a href="https://polygonscan.com/address/0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a#code" target="_blank" rel="noopener">Polygonscan</a>.</li>
+        <li>Lista el token en CoinGecko/CoinMarketCap y en la token list de QuickSwap.</li>
+        <li>Reporta el falso positivo a Blockaid/MetaMask con el contrato verificado y la liquidez bloqueada.</li>
+      </ul>
+      <p class="hint">Token list pública: <a href="/tokenlist.json" target="_blank">/tokenlist.json</a></p>
+    </section>
+
+    <section class="card">
+      <h2>Registro</h2>
+      <pre id="log">Esperando acciones…</pre>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="/wallet.js"></script>
+  <script src="/liquidity.js"></script>
+</body>
+</html>

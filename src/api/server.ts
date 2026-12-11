@@ -159,6 +159,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/mining": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.html": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.js": { file: "mining.js", type: "application/javascript; charset=utf-8" },
+      "/liquidity": { file: "liquidity.html", type: "text/html; charset=utf-8" },
+      "/liquidity.html": { file: "liquidity.html", type: "text/html; charset=utf-8" },
+      "/liquidity.js": { file: "liquidity.js", type: "application/javascript; charset=utf-8" },
       "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
     };
@@ -167,6 +170,24 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const content = await readFile(join(process.cwd(), "public", staticFile.file), "utf-8");
       res.writeHead(200, { "Content-Type": staticFile.type });
       return res.end(content);
+    }
+
+    if (pathname === "/payn-logo.png" && method === "GET") {
+      const image = await readFile(join(process.cwd(), "public", "payn-logo.png"));
+      res.writeHead(200, {
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=86400",
+      });
+      return res.end(image);
+    }
+
+    if (pathname === "/tokenlist.json" && method === "GET") {
+      const list = await readFile(join(process.cwd(), "public", "tokenlist.json"), "utf-8");
+      res.writeHead(200, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      });
+      return res.end(list);
     }
 
     // Single fee table (public)

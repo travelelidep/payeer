@@ -1,0 +1,17 @@
+{
+  "name": "Payeer Nexus",
+  "timestamp": "2026-12-11T00:00:00.000Z",
+  "version": { "major": 1, "minor": 0, "patch": 0 },
+  "logoURI": "https://payeer.onrender.com/payn-logo.png",
+  "keywords": ["payeer", "payn", "mining", "polygon", "rewards"],
+  "tokens": [
+    {
+      "chainId": 137,
+      "address": "0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a",
+      "name": "payeer nexus",
+      "symbol": "payn",
+      "decimals": 18,
+      "logoURI": "https://payeer.onrender.com/payn-logo.png"
+    }
+  ]
+}
