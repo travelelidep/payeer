@@ -18,6 +18,7 @@
   const DEFAULT_WEIGHTS = { relay: 5, store: 8, uptime: 1, call: 10, reputation: 3 };
   const UNIT_NAMES = Object.keys(DEFAULT_WEIGHTS);
   const MAX_UNITS = 1000000;
+  const ADMIN_WALLET = "0xb8ae095350e8b141204b4bd61894be08efed54fc";
 
   const KNOWN_CHAINS = {
     137: {
@@ -54,6 +55,18 @@
 
   function short(address) {
     return address ? address.slice(0, 6) + "…" + address.slice(-4) : "";
+  }
+
+  function updateRole() {
+    const badge = $("roleBadge");
+    if (!badge) return;
+    if (!state.account) {
+      badge.style.display = "none";
+      return;
+    }
+    const isAdmin = state.account.toLowerCase() === ADMIN_WALLET;
+    badge.textContent = isAdmin ? "Administrador" : "Usuario";
+    badge.style.display = "inline-block";
   }
 
   function log(message) {
@@ -378,6 +391,7 @@
 
     $("walletAddr").textContent = short(state.account);
     $("connectBtn").textContent = short(state.account);
+    updateRole();
     log("Wallet conectada: " + state.account);
 
     await ensureChain(provider);

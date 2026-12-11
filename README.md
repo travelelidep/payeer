@@ -27,6 +27,13 @@ cp .env.example .env
 npm run dev
 ```
 
+## Acceso
+
+No hay registro con correo ni contraseña. La identidad es la wallet conectada
+(MetaMask o WalletConnect). La wallet
+`0xb8ae095350e8b141204b4bd61894be08efed54fc` se muestra como **Administrador**;
+las demás se muestran como **Usuario**.
+
 ## Configuration
 
 Configure at least one real provider. Without credentials the server still

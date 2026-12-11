@@ -203,6 +203,8 @@
     }
     .badge-ok { color: var(--emerald); font-weight: 700; }
     .badge-pend { color: var(--amber); font-weight: 700; }
+    .role-badge { display:none; padding:6px 10px; border-radius:999px; font-size:0.7rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; background:#ECFDF5; color:#047857; border:1px solid #A7F3D0; }
+    .role-badge.admin { display:inline-flex; background:#EEF2FF; color:#3730A3; border-color:#C7D2FE; }
     .fee-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
     .fee-table th, .fee-table td { padding: 9px 8px; border-bottom: 1px solid #E2E8F0; text-align: left; vertical-align: top; }
     .fee-table th { background: #F7FAFC; color: #334155; }
@@ -233,13 +235,17 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           Cómo funciona
         </button>
-        <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Conectar Billetera</button>
+        <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Entrar con billetera</button>
+        <span id="sessionRole" class="role-badge"></span>
+        <button class="tab-btn" id="disconnectBtn" type="button" style="display:none; border-color:#FCA5A5; color:#B91C1C;">Salir</button>
         <div class="status-pill">
           <span class="dot" id="statusDot"></span>
           <span id="statusText">Conectando...</span>
         </div>
       </div>
     </header>
+
+    <p class="hint" style="margin:8px 0 0">Acceso solo con billetera. No se usa correo ni contraseña. La wallet <span style="font-family:ui-monospace,monospace">0xb8ae...54fc</span> es la cuenta de administrador.</p>
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="inicio">Inicio</button>
@@ -552,15 +558,28 @@
     }
     document.getElementById('swapAmount').addEventListener('input', updateSwap);
 
+    const ADMIN_WALLET = '0xb8ae095350e8b141204b4bd61894be08efed54fc';
+
     function applyConnectedWallet(addr) {
       const btn = document.getElementById('connectWalletBtn');
       btn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
       btn.style.background = 'var(--emerald)';
       btn.style.color = '#fff';
       btn.style.borderColor = 'transparent';
+      const role = document.getElementById('sessionRole');
+      const isAdmin = addr.toLowerCase() === ADMIN_WALLET;
+      role.textContent = isAdmin ? 'Administrador' : 'Usuario';
+      role.classList.toggle('admin', isAdmin);
+      role.style.display = 'inline-flex';
+      document.getElementById('disconnectBtn').style.display = 'inline-flex';
       document.getElementById('qrData').value = addr;
       document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(addr)}`;
     }
+
+    document.getElementById('disconnectBtn').addEventListener('click', () => {
+      if (window.PayeerWallet) window.PayeerWallet.clearSession();
+      location.reload();
+    });
 
     // Una sola wallet para toda la app: index y /mining comparten el módulo.
     document.getElementById('connectWalletBtn').addEventListener('click', async () => {
