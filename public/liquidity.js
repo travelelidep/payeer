@@ -63,12 +63,15 @@
     if (!state.account || !state.provider) return;
     const provider = new ethers.BrowserProvider(state.provider);
     const payn = new ethers.Contract(PAYN, ERC20_ABI, provider);
-    const [paynBalance, polBalance] = await Promise.all([
+    const [paynBalance, polBalance, allowance] = await Promise.all([
       payn.balanceOf(state.account),
       provider.getBalance(state.account),
+      payn.allowance(state.account, ROUTER),
     ]);
     $("paynBalance").textContent = ethers.formatUnits(paynBalance, 18);
     $("polBalance").textContent = ethers.formatEther(polBalance);
+    $("allowanceInfo").textContent =
+      allowance > 0n ? ethers.formatUnits(allowance, 18) + " PAYN" : "Sin aprobar";
   }
 
   async function refreshPair() {
@@ -177,7 +180,9 @@
         payn.allowance(state.account, ROUTER),
       ]);
       if (paynBalance < paynAmount) throw new Error("No tienes suficiente PAYN en esta wallet.");
-      if (polBalance <= polAmount) throw new Error("No tienes suficiente POL (deja margen para gas).");
+      if (polBalance < polAmount + ethers.parseEther("1")) {
+        throw new Error("Necesitas al menos 1 POL extra para gas además del monto de liquidez.");
+      }
 
       if (allowance < paynAmount) {
         setStatus("Aprobando PAYN en MetaMask…", "ok");
@@ -185,11 +190,31 @@
         log("approve: " + approveTx.hash);
         await approveTx.wait();
         log("PAYN aprobado.");
+        await refreshBalances();
+      } else {
+        log("PAYN ya aprobado; no hace falta otra aprobación.");
       }
 
       const amountTokenMin = (paynAmount * (10000n - slippageBps)) / 10000n;
       const amountETHMin = (polAmount * (10000n - slippageBps)) / 10000n;
       const deadline = Math.floor(Date.now() / 1000) + 20 * 60;
+
+      setStatus("Simulando la operación antes de firmar…", "ok");
+      try {
+        await router.addLiquidityETH.staticCall(
+          PAYN,
+          paynAmount,
+          amountTokenMin,
+          amountETHMin,
+          state.account,
+          deadline,
+          { value: polAmount }
+        );
+      } catch (simulationError) {
+        throw new Error(
+          "La simulación falló: " + (simulationError.shortMessage || simulationError.message)
+        );
+      }
 
       setStatus("Firmando addLiquidityETH en MetaMask…", "ok");
       const tx = await router.addLiquidityETH(
@@ -210,14 +235,20 @@
       await refreshBalances();
       await refreshPair();
     } catch (error) {
-      setStatus(error.message || String(error), "error");
-      log("ERROR: " + (error.message || error));
+      const raw = error.shortMessage || error.message || String(error);
+      const rejected = error.code === "ACTION_REJECTED" || /user rejected|rechaz/i.test(raw);
+      const message = rejected
+        ? "Rechazaste la transacción en MetaMask. Pulsa «Reintentar solo la liquidez» y confirma la transacción."
+        : raw;
+      setStatus(message, "error");
+      log("ERROR: " + message);
     }
   }
 
   $("connectBtn").addEventListener("click", connect);
   $("addTokenBtn").addEventListener("click", addToken);
   $("addBtn").addEventListener("click", addLiquidity);
+  $("retryBtn").addEventListener("click", addLiquidity);
   $("paynAmount").addEventListener("input", updatePrice);
   $("polAmount").addEventListener("input", updatePrice);
   updatePrice();
