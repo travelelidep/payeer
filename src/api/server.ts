@@ -162,6 +162,10 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/liquidity": { file: "liquidity.html", type: "text/html; charset=utf-8" },
       "/liquidity.html": { file: "liquidity.html", type: "text/html; charset=utf-8" },
       "/liquidity.js": { file: "liquidity.js", type: "application/javascript; charset=utf-8" },
+      "/lock": { file: "lock.html", type: "text/html; charset=utf-8" },
+      "/lock.html": { file: "lock.html", type: "text/html; charset=utf-8" },
+      "/lock.js": { file: "lock.js", type: "application/javascript; charset=utf-8" },
+      "/liquidity-lock.json": { file: "liquidity-lock.json", type: "application/json; charset=utf-8" },
       "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
     };

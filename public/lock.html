@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bloquear liquidez PAYN</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1220; color: #e8eefc; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+    header { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #22304d; background: #0e1728; position: sticky; top: 0; z-index: 2; }
+    header img { width: 40px; height: 40px; border-radius: 50%; }
+    header strong { font-size: 18px; }
+    header span { color: #8fa3c8; font-size: 13px; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px; }
+    .card { background: #121b2e; border: 1px solid #22304d; border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 24px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin: 0 0 12px; }
+    .hint { color: #8fa3c8; font-size: 13px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #22304d; }
+    .kv:last-child { border-bottom: 0; }
+    .kv span { color: #8fa3c8; }
+    label { display: block; margin: 12px 0 4px; color: #b9c7e2; font-size: 13px; }
+    input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #2b3d60; background: #0b1220; color: #e8eefc; font-size: 16px; outline: none; }
+    input:focus { border-color: #f5b301; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    button { border: 0; border-radius: 10px; padding: 12px 16px; font-weight: 700; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .primary { background: #f5b301; color: #0b1220; width: 100%; margin-top: 16px; }
+    .secondary { background: #1b2942; color: #e8eefc; }
+    .ok { color: #4ade80; }
+    .error { color: #f87171; }
+    a { color: #f5b301; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: #b9c7e2; max-height: 240px; overflow: auto; }
+    .warning { border-left: 3px solid #f5b301; padding-left: 12px; color: #d9c58a; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/payn-logo.png" alt="PAYN" />
+    <div>
+      <strong>Bloqueo de liquidez PAYN</strong><br />
+      <span>Locker propio · Polygon · sin comisión de TrustSwap</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h1>Bloquea los LP de PAYN/WPOL</h1>
+      <p class="hint">
+        Este locker es un contrato inmutable: no tiene owner, no tiene admin y nadie puede retirar
+        los LP antes de la fecha de desbloqueo. Solo pagas gas en Polygon.
+      </p>
+      <div class="row">
+        <button id="connectBtn" type="button">Conectar wallet</button>
+      </div>
+      <div class="kv"><span>Wallet</span><strong id="walletAddr">No conectada</strong></div>
+      <div class="kv"><span>LP PAYN/WPOL</span><strong id="lpBalance">—</strong></div>
+      <div class="kv"><span>Lock actual</span><strong id="lockAddress">—</strong></div>
+      <div class="kv"><span>LP bloqueados</span><strong id="lockedAmount">—</strong></div>
+      <div class="kv"><span>Desbloqueo</span><strong id="unlockInfo">—</strong></div>
+    </section>
+
+    <section class="card">
+      <h2>Nuevo bloqueo</h2>
+      <label for="unlockDate">Fecha de desbloqueo (UTC)</label>
+      <input id="unlockDate" type="date" value="2027-12-11" />
+      <label for="lpAmount">Cantidad de LP a bloquear</label>
+      <input id="lpAmount" value="max" inputmode="decimal" />
+      <p class="hint">Escribe <strong>max</strong> para bloquear todo el saldo de LP. Si ya hay un lock, se reutiliza y se añade la cantidad.</p>
+      <button id="lockBtn" class="primary" type="button">Bloquear LP</button>
+      <button id="newLockBtn" class="secondary" type="button" style="width:100%;margin-top:10px">Crear un lock nuevo (otra fecha)</button>
+      <div id="status" class="hint"></div>
+      <p class="warning">El bloqueo es irreversible hasta la fecha indicada. No bloquees liquidez que necesites retirar antes.</p>
+    </section>
+
+    <section class="card">
+      <h2>Comprobación</h2>
+      <ul>
+        <li>El contrato del locker se publica en Polygonscan al desplegarlo.</li>
+        <li>El beneficiary es tu wallet; solo tú puedes liberar los LP después de la fecha.</li>
+        <li>Comparte la dirección del lock y el hash como prueba para MetaMask/Blockaid.</li>
+      </ul>
+      <p class="hint">Volver a <a href="/liquidity">liquidez</a> · <a href="/mining">minería</a></p>
+    </section>
+
+    <section class="card">
+      <h2>Registro</h2>
+      <pre id="log">Esperando acciones…</pre>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="/wallet.js"></script>
+  <script src="/lock.js"></script>
+</body>
+</html>
