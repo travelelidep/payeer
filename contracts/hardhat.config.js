@@ -14,7 +14,7 @@ module.exports = {
   },
   networks: {
     polygon: {
-      url: "https://polygon-rpc.com",
+      url: process.env.RPC_URL || "https://polygon-bor-rpc.publicnode.com",
       chainId: 137,
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
     },
