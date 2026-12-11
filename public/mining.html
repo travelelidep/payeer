@@ -133,7 +133,7 @@
       <div>
         <span class="tag">MINERÍA PÚBLICA · POLYGON</span>
         <h1>Mina PAYN.<br />Invita. Gana.</h1>
-        <p>Cobra hasta <strong>1.000 PAYN</strong> por hora. Comparte tu link y gana el <strong>5%</strong> de cada cobro de tus referidos. El owner recibe el <strong>5%</strong> on-chain; tú te llevas el <strong>90%</strong>.</p>
+        <p>Cobra hasta <strong>1.000 PAYN</strong> por hora. Comparte tu link y gana el <strong>5%</strong> de cada cobro de tus referidos, en un solo nivel. El owner recibe el <strong>5%</strong> on-chain; tú te llevas el <strong>90%</strong>.</p>
         <div class="hero-actions">
           <button class="primary" id="connectBtn">Conectar billetera</button>
           <button class="ghost" id="importBtn" disabled>Importar PAYN</button>
@@ -186,6 +186,7 @@
           <button id="refreshBtn">Actualizar datos</button>
         </div>
         <div class="hint">El preset pone Call=100.000 para que el cobro sea 1.000 PAYN, el tope por cobro del contrato.</div>
+        <div id="unitsModeInfo" class="hint"></div>
         <div id="message" style="margin-top:12px"></div>
       </section>
 
@@ -200,7 +201,7 @@
           <input id="referralLink" readonly placeholder="Conecta tu wallet para generar tu link" />
           <button id="copyRefBtn" type="button" disabled>Copiar</button>
         </div>
-        <div class="hint">El referido gana el 5% de cada cobro, pagado directamente por el contrato. El owner recibe el 5% y el usuario el 90%.</div>
+        <div class="hint">El referido gana el 5% de cada cobro, pagado directamente por el contrato. Un solo nivel, sin comisiones apiladas. El owner recibe el 5% y el usuario el 90%.</div>
         <div class="disclaimer">PAYN es un token de recompensa, no dinero. Su valor depende de que exista mercado y liquidez. El owner recibe el 5% de cada cobro en PAYN y 100.000 PAYN al desplegar. No hay comisión en POL. No hay ganancias garantizadas.</div>
       </section>
 
@@ -215,6 +216,7 @@
     window.process = window.process || { env: { NODE_ENV: 'production' } };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script src="/wallet.js"></script>
   <script src="/mining.js?v=2"></script>
   <script src="/guide.js?v=6" defer></script>
 </body>

@@ -17,7 +17,7 @@ describe("Mining fees and referrals", () => {
   beforeEach(() => {
     process.env.MINING_FEE_RECIPIENT = RECIPIENT;
     process.env.MINING_FEE_POL = "0.02";
-    process.env.REFERRAL_SHARE_BPS = "2000";
+    process.env.REFERRAL_SHARE_BPS = "500";
     process.env.MINING_FREE_USERS = OWNER;
     process.env.MINING_FEE_CONFIRMATIONS = "1";
     resetMiningPaymentState();
@@ -38,7 +38,7 @@ describe("Mining fees and referrals", () => {
     expect(config?.recipient).toBe(RECIPIENT);
     expect(config?.feeWei).toBe(parseEther("0.02"));
     expect(config?.feePol).toBe("0.02");
-    expect(config?.referralShareBps).toBe(2000);
+    expect(config?.referralShareBps).toBe(500);
     expect(config?.freeUsers.has(OWNER.toLowerCase())).toBe(true);
     expect(config?.confirmations).toBe(1);
   });
@@ -58,8 +58,18 @@ describe("Mining fees and referrals", () => {
   });
 
   it("computes the referral share from the configured fee", () => {
-    expect(referralCreditWei(parseEther("0.02"), 2000)).toBe(parseEther("0.004"));
+    expect(referralCreditWei(parseEther("0.02"), 500)).toBe(parseEther("0.001"));
     expect(referralCreditWei(parseEther("0.02"), 0)).toBe(0n);
+  });
+
+  it("caps the referral share at one level / 5%", () => {
+    process.env.REFERRAL_SHARE_BPS = "2000";
+    expect(getMiningFeeConfig()?.referralShareBps).toBe(500);
+    expect(referralCreditWei(parseEther("0.02"), 2000)).toBe(parseEther("0.001"));
+
+    process.env.REFERRAL_SHARE_BPS = "100";
+    expect(getMiningFeeConfig()?.referralShareBps).toBe(100);
+    expect(referralCreditWei(parseEther("0.02"), 100)).toBe(parseEther("0.0002"));
   });
 
   it("tracks session fees and referral credits", () => {

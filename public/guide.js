@@ -166,7 +166,7 @@
       <p>Payeer Nexus combina una <strong>pasarela de pagos</strong> con un sistema de <strong>minería de PAYN</strong> en Polygon. Aquí tienes el recorrido completo, sin letra pequeña.</p>
 
       <div class="payeer-guide-note">
-        <strong>Estado actual:</strong> la minería PAYN v2 está activa en Polygon mainnet. La pasarela de pagos sigue en modo demo hasta configurar un proveedor real (Stripe, OrcaRail, Circle o BTCPay); los pagos demo no mueven dinero. La comisión de minería en POL se muestra en la página; si es 0, el cobro no tiene fee.
+        <strong>Estado actual:</strong> la minería PAYN v2 está activa en Polygon mainnet. La pasarela de pagos sigue en modo demo hasta configurar un proveedor real (Stripe, OrcaRail, Circle o BTCPay); los pagos demo no mueven dinero. Las tarifas están en una sola tabla (pagos 2%, intercambio 1.5%) y los referidos son de un solo nivel (5%). Las unidades de minería se verifican en el servidor antes de firmar el vale.
       </div>
 
       <h3>1. Conecta tu wallet</h3>
@@ -204,21 +204,19 @@
       <p>El split de PAYN se ejecuta <strong>on-chain</strong> en el contrato v2, en la misma transacción. Aparte, puede existir una comisión de minería en POL (se muestra en la página); esa comisión no forma parte del split de PAYN.</p>
 
       <h3>4. Invita y gana</h3>
-      <p>Hay varias formas de ganar por referidos:</p>
+      <p>Un solo programa de referidos, de un solo nivel:</p>
       <table>
-        <thead><tr><th>Programa</th><th>Recompensa</th><th>Estado</th></tr></thead>
+        <thead><tr><th>Programa</th><th>Recompensa</th><th>Límites</th></tr></thead>
         <tbody>
-          <tr><td>Minería PAYN</td><td><strong>5%</strong> de cada cobro de tu referido, on-chain</td><td>Activo</td></tr>
-          <tr><td>Comisión de minería en POL</td><td><strong>20%</strong> de la comisión de minería, como crédito en POL</td><td>Si la comisión está activa</td></tr>
-          <tr><td>Comercios del gateway</td><td><strong>20%</strong> de la comisión de cada venta</td><td>Al activar la pasarela en producción</td></tr>
+          <tr><td>Minería PAYN</td><td><strong>5%</strong> de cada cobro de tu referido, on-chain</td><td>1 nivel; 5% máximo; 1.000 PAYN por cobro; 1 cobro/hora</td></tr>
         </tbody>
       </table>
       <ol>
         <li>Conecta tu wallet y copia tu <strong>link de referido</strong> en “Ganancias y referidos”.</li>
         <li>Compártelo. Cada persona que entre con tu link queda asociada a ti.</li>
-        <li>Cuando esa persona cobra, el contrato te paga el <strong>5%</strong> de su recompensa. Si hay comisión de minería en POL, tu crédito del <strong>20%</strong> se acumula y el owner lo liquida.</li>
+        <li>Cuando esa persona cobra, el contrato te paga el <strong>5%</strong> de su recompensa.</li>
       </ol>
-      <p>El referido no es obligatorio. Sin referido, recibes el <strong>95%</strong> del cobro y el owner el 5%.</p>
+      <p>No hay segundo nivel ni comisiones apiladas. El referido no es obligatorio. Sin referido, recibes el <strong>95%</strong> del cobro y el owner el 5%.</p>
 
       <h3>5. Tokenomics de PAYN</h3>
       <table>
@@ -243,7 +241,7 @@
       <p class="payeer-guide-note">Cada vale es único y tiene vencimiento. Si rechazas la transacción o el gas es insuficiente, no se cobra nada.</p>
 
       <h3>7. La pasarela de pagos</h3>
-      <p>Payeer también permite crear <strong>payment intents</strong> con Stripe, OrcaRail, Circle o BTCPay. En producción, el cliente paga, el proveedor confirma por webhook y el pago queda registrado. Mientras no haya credenciales de proveedor, la app funciona en <strong>modo demo</strong>: sirve para probar el flujo, pero no cobra dinero real.</p>
+      <p>Payeer también permite crear <strong>payment intents</strong> con Stripe, OrcaRail, Circle o BTCPay. La comisión de Payeer es una sola: <strong>2%</strong> en pagos y <strong>1.5%</strong> en intercambio. Los costes del proveedor se suman aparte. En producción, el cliente paga, el proveedor confirma por webhook firmado y el pago queda registrado. Mientras no haya credenciales de proveedor, la app funciona en <strong>modo demo</strong>: sirve para probar el flujo, pero no cobra dinero real.</p>
 
       <h3>8. Preguntas frecuentes</h3>
       <details><summary>¿Necesito invertir para minar?</summary><p>No. Solo necesitas una wallet en Polygon y POL para el gas. La recompensa se paga en PAYN.</p></details>

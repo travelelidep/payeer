@@ -9,6 +9,10 @@ Multi-provider payment processing gateway supporting Stripe, OrcaRail, Circle, B
 - **Demo Mode**: Mock provider for development without real credentials
 - **Webhooks**: Handle provider webhooks with signature verification
 - **API Key Protection**: Optional key for payment endpoints
+- **Idempotent Payments**: `Idempotency-Key` header prevents duplicate charges
+- **Rate Limits & Audit Log**: per-IP limits and an append-only audit trail
+- **Server-Verified Rewards**: mining units must be recorded server-side
+- **Single Wallet**: one shared `public/wallet.js` for the app and `/mining`
 - **TypeScript**: Full type safety
 
 ## Quick Start
@@ -49,19 +53,39 @@ the web UI and the provider webhooks stay public.
 
 ### Render
 
-`render.yaml` defines the `payeer` web service. The blueprint sets
-`DEMO_MODE=false`; a real provider must be configured or the server will not
-start. In the Render dashboard, set:
+`render.yaml` defines the `payeer` web service on an always-on `starter` plan
+(the free plan sleeps and drops in-memory state) plus a managed Postgres
+`payeer-db` with daily backups. The blueprint sets `DEMO_MODE=false`; a real
+provider must be configured or the server will not start. In the Render dashboard,
+set:
 
 - `DEFAULT_PROVIDER` = `stripe` (or `orca`, `circle`, `btcpay`).
 - The matching credentials, e.g. `STRIPE_SECRET_KEY`,
   `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`.
 - `REPORT_SIGNER_KEY` for PAYN v2 vouchers (same key as the server).
 - `API_KEY` only if the web UI/API clients send it.
+- `MINING_UNITS_MODE=verified` and, optionally, `MINING_REPORT_SECRET` for the
+  trusted relay that records mining units.
+- `DATABASE_URL` is wired automatically from `payeer-db`.
 
 Do not set `DEMO_MODE=true` on a public service: the mock provider simulates
 payments and `/health` reports `demoMode:true`. If `/mining` returns 404,
 Render is running an older commit; deploy the latest branch.
+
+## Tarifas
+
+Una sola tabla, definida en `src/core/fees.ts` y expuesta en `GET /api/fees`:
+
+| Concepto | Tarifa | Detalle |
+|---|---|---|
+| Pagos (gateway) | 2% | El comercio recibe el 98%. |
+| Intercambio | 1.5% | Conversión instantánea. |
+| Cashback al pagador | 0.5% | Incluido en la comisión de pagos. |
+| Referidos (1 nivel) | 5% | Solo el referidor directo; sin segundo nivel. |
+
+Los costes de proveedor (Stripe 1.5%, OrcaRail 0.5%, Circle variable, BTCPay 0%)
+son pass-through y se suman aparte. No existe un rango "1%–10%": el 10% es solo
+el tope técnico de `feeBps` en el contrato, no una tarifa.
 
 ## API Endpoints
 
@@ -74,6 +98,10 @@ Render is running an older commit; deploy the latest branch.
 | POST | /payment-intents/:id/confirm | Confirm payment intent |
 | POST | /payment-intents/:id/cancel | Cancel payment intent |
 | POST | /webhook/:provider | Handle provider webhook |
+| GET | /api/fees | Single fee table |
+| GET | /api/audit | Audit log (requires `API_KEY`) |
+| GET | /api/mining/units | Verified units for a wallet |
+| POST | /api/mining/units | Trusted relay records units (API key or HMAC) |
 
 ## Creating a Payment
 
@@ -196,9 +224,11 @@ VOUCHER_TTL_SECONDS=600
 REWARD_FACTOR=1000000000000000
 MINING_FEE_RECIPIENT=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # recibe la comisión en POL
 MINING_FEE_POL=0.02              # comisión por cobro (0 = gratis)
-REFERRAL_SHARE_BPS=2000          # 20% del fee para el referido
+REFERRAL_SHARE_BPS=500           # 5% del fee para el referido (tope 500)
 MINING_FREE_USERS=0xb8AE095350e8B141204b4bD61894be08EFed54fc  # wallets exentas (owner)
 MINING_FEE_CONFIRMATIONS=1
+MINING_UNITS_MODE=verified       # producción: unidades verificadas en servidor
+MINING_REPORT_SECRET=            # opcional: HMAC del relé para /api/mining/units
 # MINING_ALLOWED_USER=0x...      # opcional: allowlist; vacío = minería pública
 ```
 
@@ -227,12 +257,15 @@ El contrato v1 queda deprecado; su pool no se migra automáticamente.
 
 ### Minería pública, comisión y referidos
 
-- Cualquier wallet puede pedir un vale y cobrar PAYN.
+- Las recompensas se verifican en el servidor. En `MINING_UNITS_MODE=verified`
+  (producción), `POST /api/mining/voucher` ignora las unidades del cliente y solo
+  firma las que el relé registró en `POST /api/mining/units` (API key o firma HMAC
+  con `MINING_REPORT_SECRET`). `client` es solo para desarrollo local.
 - Cada cobro paga una comisión de `MINING_FEE_POL` POL a `MINING_FEE_RECIPIENT`
   (tu MetaMask). El owner está exento vía `MINING_FREE_USERS`.
-- El referido recibe `REFERRAL_SHARE_BPS` del fee como crédito en POL. Los créditos
-  se acumulan en `/api/mining/referrals?address=...`; en esta primera versión el
-  owner los paga manualmente. Para pago automático hace falta un splitter on-chain.
+- Referidos: **un solo nivel**, `REFERRAL_SHARE_BPS` con tope de 500 bps (5%).
+  No hay segundo nivel ni comisiones apiladas. Los créditos en POL se acumulan en
+  `/api/mining/referrals?address=...` y el owner los liquida manualmente.
 - Límites: 1.000 PAYN por cobro, 1 hora de cooldown, 100.000 PAYN/año y halving
   anual.
 - PAYN no es dinero: su valor depende de que exista mercado/liquidez. La comisión
@@ -240,9 +273,15 @@ El contrato v1 queda deprecado; su pool no se migra automáticamente.
 
 Endpoints públicos:
 
-- `GET /api/mining/config` → `{ configured, chainId, contract, reportSigner, weights, rewardFactor }`
+- `GET /api/fees` → tabla única de tarifas y política de referidos.
+- `GET /api/mining/config` → `{ configured, chainId, contract, reportSigner, weights, rewardFactor, unitsMode, referral }`
+- `GET /api/mining/units?user=0x...` → unidades verificadas y score de esa wallet.
+- `POST /api/mining/units` → el relé registra unidades. Requiere `API_KEY` o una
+  firma HMAC válida con `MINING_REPORT_SECRET`.
 - `POST /api/mining/voucher` → valida dirección/unidades, firma y devuelve el vale.
-  Si falta `MINING_CONTRACT` o `REPORT_SIGNER_KEY`, responde **503**.
+  Si falta `MINING_CONTRACT` o `REPORT_SIGNER_KEY`, responde **503**. En modo
+  `verified`, responde **403** si la wallet no tiene unidades registradas.
+- `GET /api/audit?limit=100` → registro de auditoría. Requiere `API_KEY`.
 
 La interfaz está en `http://localhost:3000/mining`. Si no hay proveedor inyectado,
 la página usa el MetaMask SDK: abre MetaMask para confirmar y vuelve automáticamente
@@ -283,11 +322,10 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
   `REPORT_SIGNER_ADDRESS`.
 - La firma es sobre el **digest crudo**, no EIP-191. `verifyMessage` no coincide;
   usa `recoverAddress(digest, signature)`.
-- **Riesgo de Sybil (el más importante):** `POST /api/mining/voucher` es público y
-  confía en las unidades que envía el cliente, con solo un límite por IP. El contrato
-  no puede ser robado (solo paga vales firmados), pero el oráculo pagará a cualquiera
-  que pida un vale. Antes de lanzar con valor real, autentica los informes de minería
-  (firma del dispositivo, prueba de trabajo útil o un libro de unidades server-side).
+- **Unidades verificadas:** `POST /api/mining/voucher` ya no confía en el cliente.
+  En modo `verified`, solo firma unidades registradas por el relé en
+  `POST /api/mining/units` (API key o HMAC). El relé debe medir el aporte real
+  (uptime, llamadas, almacenamiento) antes de registrar unidades.
 - El dueño puede pausar y cambiar parámetros. Usa una multisig o tu MetaMask, nunca
   la wallet del servidor.
 - No hay mint posterior, impuestos ni `permit`; el suministro es fijo.
@@ -317,6 +355,12 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
   1.000.000 PAYN no se migra.
 - Pendiente: verificar el código v2 en Polygonscan (requiere `POLYGONSCAN_API_KEY`)
   y revisión de seguridad/tokenomics antes de dar valor real al token.
+
+## Cumplimiento
+
+Ver [`COMPLIANCE.md`](./COMPLIANCE.md). La revisión legal de licencias y AML por
+país es externa y bloqueante antes de operar con dinero real. La app muestra un
+aviso visible mientras siga en modo demo.
 
 ## Project Structure
 

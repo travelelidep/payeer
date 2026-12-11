@@ -18,6 +18,19 @@ import { CreatePaymentIntentParams, PaymentProvider } from "../core/types.js";
 import { formatEther, getAddress, isAddress, isHexString } from "ethers";
 import { MINING_WEIGHTS, getMiningConfig, isAllowedMiningUser } from "../mining/config.js";
 import { getMiningFeeConfig, isFreeMiningUser, referralCreditWei } from "../mining/fees.js";
+import { REFERRAL_POLICY, feeTable } from "../core/fees.js";
+import { audit, getAuditMerged } from "../core/audit.js";
+import { IdempotencyStore } from "../core/idempotency.js";
+import { RateLimiter } from "../core/ratelimit.js";
+import {
+  consumeVerifiedUnits,
+  emptyUnits,
+  getUnitsMode,
+  hasUnits,
+  loadVerifiedUnits,
+  recordVerifiedUnits,
+  verifyReport,
+} from "../mining/rewards.js";
 import {
   checkClaimEligibility,
   getMiningProvider,
@@ -85,6 +98,14 @@ function allowVoucher(ip: string): boolean {
   return true;
 }
 
+function getClientIp(req: IncomingMessage): string {
+  const forwarded = getHeader(req, "x-forwarded-for");
+  return forwarded.split(",")[0].trim() || req.socket.remoteAddress || "unknown";
+}
+
+const paymentLimiter = new RateLimiter(30, 60_000);
+const idempotency = new IdempotencyStore(24 * 60 * 60 * 1000);
+
 function getWebhookSignature(req: IncomingMessage, provider: PaymentProvider): string {
   switch (provider) {
     case "stripe":
@@ -116,6 +137,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/mining": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.html": { file: "mining.html", type: "text/html; charset=utf-8" },
       "/mining.js": { file: "mining.js", type: "application/javascript; charset=utf-8" },
+      "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
@@ -123,6 +145,11 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const content = await readFile(join(process.cwd(), "public", staticFile.file), "utf-8");
       res.writeHead(200, { "Content-Type": staticFile.type });
       return res.end(content);
+    }
+
+    // Single fee table (public)
+    if (pathname === "/api/fees" && method === "GET") {
+      return sendJson(res, 200, feeTable());
     }
 
     // Mining configuration (public: the frontend needs the contract and chain)
@@ -142,6 +169,12 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         voucherTtlSeconds: config?.voucherTtlSeconds ?? 600,
         version: config?.version ?? 1,
         split: config?.version === 2 ? { ownerBps: 500, referralBps: 500 } : null,
+        unitsMode: getUnitsMode(),
+        referral: {
+          levels: REFERRAL_POLICY.levels,
+          maxShareBps: REFERRAL_POLICY.maxShareBps,
+          shareBps: feeConfig?.referralShareBps ?? 0,
+        },
         owner: process.env.MINING_OWNER_ADDRESS || null,
         fee: feeConfig
           ? {
@@ -153,6 +186,57 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
             }
           : { enabled: false, free: true },
       });
+    }
+
+    // Verified mining units (server-side ledger)
+    if (pathname === "/api/mining/units" && method === "GET") {
+      const user = typeof query.user === "string" ? query.user : "";
+      if (!isAddress(user)) {
+        return sendJson(res, 400, { error: "Dirección inválida" });
+      }
+      const units = (await loadVerifiedUnits(user)) ?? emptyUnits();
+      return sendJson(res, 200, {
+        user: getAddress(user),
+        units,
+        score: scoreOf(units),
+        mode: getUnitsMode(),
+      });
+    }
+
+    if (pathname === "/api/mining/units" && method === "POST") {
+      const raw = await readRawBody(req);
+      let body: any;
+      try {
+        body = parseJson(raw);
+      } catch {
+        return sendJson(res, 400, { error: "JSON inválido" });
+      }
+
+      const user = typeof body.user === "string" ? body.user : "";
+      if (!isAddress(user)) {
+        return sendJson(res, 400, { error: "Dirección inválida" });
+      }
+
+      const units = validateUnits(body.units ?? body);
+      if (!units) {
+        return sendJson(res, 400, { error: "Unidades inválidas" });
+      }
+
+      const authorized = isAuthorized(req);
+      const nonce = typeof body.nonce === "string" ? body.nonce : "";
+      const signature = typeof body.signature === "string" ? body.signature : "";
+      if (!authorized && !(nonce && signature && verifyReport(user, nonce, units, signature))) {
+        return sendJson(res, 401, { error: "No autorizado" });
+      }
+
+      const total = recordVerifiedUnits(user, units);
+      audit({
+        actor: authorized ? "api-key" : "relay",
+        action: "mining.units",
+        outcome: "ok",
+        details: { user: getAddress(user) },
+      });
+      return sendJson(res, 200, { user: getAddress(user), units: total, score: scoreOf(total) });
     }
 
     if (pathname === "/api/mining/eligibility" && method === "GET") {
@@ -205,7 +289,16 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const referrer =
         referrerRaw && referrerRaw.toLowerCase() !== body.user.toLowerCase() ? referrerRaw : "";
 
-      const units = validateUnits(body.units ?? body);
+      let units = validateUnits(body.units ?? body);
+      if (getUnitsMode() === "verified") {
+        const ledger = await loadVerifiedUnits(body.user);
+        if (!ledger || !hasUnits(ledger)) {
+          return sendJson(res, 403, {
+            error: "La wallet no tiene unidades verificadas por el servidor",
+          });
+        }
+        units = ledger;
+      }
       if (!units) {
         return sendJson(res, 400, { error: "Unidades inválidas" });
       }
@@ -266,6 +359,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
                 units,
               })
             : signVoucher(config, { user: body.user, reportHash, units });
+        if (getUnitsMode() === "verified") {
+          consumeVerifiedUnits(body.user, units);
+        }
         return sendJson(res, 200, {
           ...voucher,
           version: config.version,
@@ -307,6 +403,15 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       });
     }
 
+    // Audit log (requires API_KEY)
+    if (pathname === "/api/audit" && method === "GET") {
+      if (!isAuthorized(req)) {
+        return sendJson(res, 401, { error: "Unauthorized" });
+      }
+      const limit = Math.min(Number(query.limit) || 100, 500);
+      return sendJson(res, 200, { entries: await getAuditMerged(limit) });
+    }
+
     // Health check
     if (pathname === "/health" && method === "GET") {
       return sendJson(res, 200, {
@@ -330,8 +435,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       return sendJson(res, 401, { error: "Unauthorized" });
     }
 
-    // Create payment intent
+    // Create payment intent (rate limited + idempotent)
     if (pathname === "/payment-intents" && method === "POST") {
+      const ip = getClientIp(req);
+      if (!paymentLimiter.allow(ip)) {
+        audit({ actor: ip, action: "payment.create", outcome: "denied", details: { reason: "rate_limit" } });
+        return sendJson(res, 429, { error: "Too many requests" });
+      }
+
       const raw = await readRawBody(req);
       let body: any;
       try {
@@ -352,7 +463,34 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
         return sendJson(res, 400, { error: "Invalid amount" });
       }
 
+      const key = getHeader(req, "idempotency-key");
+      const fingerprint = idempotency.fingerprint(params);
+      if (key) {
+        const lookup = idempotency.get<unknown>(key, fingerprint);
+        if (lookup.status === "replayed") {
+          return sendJson(res, 200, lookup.value);
+        }
+        if (lookup.status === "conflict") {
+          audit({
+            actor: ip,
+            action: "payment.create",
+            outcome: "denied",
+            details: { reason: "idempotency_conflict" },
+          });
+          return sendJson(res, 409, {
+            error: "Idempotency-Key reused with a different request",
+          });
+        }
+      }
+
       const intent = await handleCreatePaymentIntent(params);
+      if (key) idempotency.set(key, fingerprint, intent);
+      audit({
+        actor: ip,
+        action: "payment.create",
+        outcome: "ok",
+        details: { id: intent.id, provider: intent.provider },
+      });
       return sendJson(res, 201, intent);
     }
 
@@ -388,7 +526,21 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       const raw = await readRawBody(req);
 
       const event = await handleWebhook(provider, raw, signature, keyId);
+      audit({ actor: provider, action: "webhook.receive", outcome: "ok" });
       return sendJson(res, 200, { received: true, event });
+    }
+
+    // SPA fallback: serve index.html for client-side routes.
+    if (
+      method === "GET" &&
+      pathname &&
+      !pathname.startsWith("/api/") &&
+      !pathname.startsWith("/webhook/") &&
+      !pathname.includes(".")
+    ) {
+      const html = await readFile(join(process.cwd(), "public", "index.html"), "utf-8");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end(html);
     }
 
     sendJson(res, 404, { error: "Not found" });

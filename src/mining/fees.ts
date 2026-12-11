@@ -9,9 +9,13 @@ export interface MiningFeeConfig {
   confirmations: number;
 }
 
-function validBps(value: string | undefined, fallback: number): number {
+/** One referral level, capped at 5%. Matches the deployed v2 on-chain split. */
+export const MAX_REFERRAL_SHARE_BPS = 500;
+
+function validBps(value: string | undefined, fallback: number, max = 10_000): number {
   const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 10_000 ? parsed : fallback;
+  if (!Number.isInteger(parsed) || parsed < 0) return Math.min(fallback, max);
+  return Math.min(parsed, max);
 }
 
 export function getMiningFeeConfig(): MiningFeeConfig | null {
@@ -39,7 +43,7 @@ export function getMiningFeeConfig(): MiningFeeConfig | null {
     recipient: getAddress(recipient),
     feeWei,
     feePol: formatEther(feeWei),
-    referralShareBps: validBps(process.env.REFERRAL_SHARE_BPS, 2000),
+    referralShareBps: validBps(process.env.REFERRAL_SHARE_BPS, 500, MAX_REFERRAL_SHARE_BPS),
     freeUsers,
     confirmations: Math.max(1, Number(process.env.MINING_FEE_CONFIRMATIONS) || 1),
   };
@@ -53,5 +57,6 @@ export function isFreeMiningUser(user: string): boolean {
 }
 
 export function referralCreditWei(feeWei: bigint, shareBps: number): bigint {
-  return (feeWei * BigInt(shareBps)) / 10_000n;
+  const capped = Math.min(Math.max(0, Math.trunc(shareBps)), MAX_REFERRAL_SHARE_BPS);
+  return (feeWei * BigInt(capped)) / 10_000n;
 }

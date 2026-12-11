@@ -15,8 +15,8 @@
     "function decimals() view returns (uint8)",
   ];
 
-  const WEIGHTS = { relay: 5, store: 8, uptime: 1, call: 10, reputation: 3 };
-  const UNIT_NAMES = Object.keys(WEIGHTS);
+  const DEFAULT_WEIGHTS = { relay: 5, store: 8, uptime: 1, call: 10, reputation: 3 };
+  const UNIT_NAMES = Object.keys(DEFAULT_WEIGHTS);
   const MAX_UNITS = 1000000;
 
   const KNOWN_CHAINS = {
@@ -46,6 +46,7 @@
     signer: null,
     referrer: null,
     fee: { enabled: false, free: true },
+    unitsMode: "verified",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -93,8 +94,13 @@
     log("ERROR: " + friendly + "\nOriginal: " + original);
   }
 
+  function weights() {
+    return (state.config && state.config.weights) || DEFAULT_WEIGHTS;
+  }
+
   function scoreOf(units) {
-    return UNIT_NAMES.reduce((total, name) => total + units[name] * WEIGHTS[name], 0);
+    const w = weights();
+    return UNIT_NAMES.reduce((total, name) => total + units[name] * (w[name] || 0), 0);
   }
 
   function unitsFromForm() {
@@ -188,6 +194,7 @@
       state.config = config;
       state.chainId = Number(config.chainId) || 137;
       state.fee = config.fee || { enabled: false, free: true };
+      state.unitsMode = config.unitsMode || "verified";
 
       const chain = KNOWN_CHAINS[state.chainId];
       $("chainName").textContent = chain ? chain.name : "Chain " + state.chainId;
@@ -312,35 +319,35 @@
   }
 
   async function ensureChain(provider) {
-    if (!provider) throw new Error("No hay wallet conectada.");
-    const target = "0x" + Number(state.chainId).toString(16);
-    const current = await provider.request({ method: "eth_chainId" });
-    if (String(current).toLowerCase() === target.toLowerCase()) return;
+    if (!window.PayeerWallet) throw new Error("Módulo de wallet no disponible.");
+    await window.PayeerWallet.ensureChain(provider, state.chainId);
+  }
 
-    const chain = KNOWN_CHAINS[state.chainId];
+  async function loadVerifiedUnits() {
+    if (!state.account) return;
+    if (state.unitsMode !== "verified") {
+      const info = $("unitsModeInfo");
+      if (info) info.textContent = "Modo desarrollo: las unidades se aceptan del cliente. No usar en producción.";
+      return;
+    }
     try {
-      await provider.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: target }],
-      });
-    } catch (error) {
-      if (error.code === 4902 || error.code === -32603) {
-        if (!chain) throw new Error("Red desconocida: " + state.chainId);
-        await provider.request({
-          method: "wallet_addEthereumChain",
-          params: [
-            {
-              chainId: target,
-              chainName: chain.name,
-              nativeCurrency: { name: chain.symbol, symbol: chain.symbol, decimals: 18 },
-              rpcUrls: chain.rpc,
-              blockExplorerUrls: [chain.explorer],
-            },
-          ],
-        });
-        return;
+      const res = await fetch("/api/mining/units?user=" + encodeURIComponent(state.account));
+      if (!res.ok) return;
+      const data = await res.json();
+      const units = data.units || {};
+      for (const name of UNIT_NAMES) {
+        if (units[name] != null) $(name).value = String(units[name]);
       }
-      throw error;
+      const score = Number(data.score) || 0;
+      const info = $("unitsModeInfo");
+      if (info) {
+        info.textContent = score > 0
+          ? "Unidades verificadas por el servidor. Score: " + score + "."
+          : "Sin unidades verificadas. El relé debe registrarlas antes de cobrar.";
+      }
+      refreshEstimate();
+    } catch {
+      // The ledger is optional for the UI.
     }
   }
 
@@ -361,6 +368,7 @@
 
     await ensureChain(provider);
     await loadConfig();
+    await loadVerifiedUnits();
     await refreshOnChain();
     await refreshEstimate();
     await refreshStats();
@@ -373,65 +381,14 @@
     }
   }
 
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = () => reject(new Error("No se pudo cargar " + src));
-      document.head.appendChild(script);
-    });
-  }
-
-  async function connectWalletConnect() {
-    await loadScript(
-      "https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2/dist/index.umd.min.js"
-    );
-    const EthereumProvider = window.EthereumProvider;
-    if (!EthereumProvider) throw new Error("WalletConnect no está disponible.");
-    const provider = await EthereumProvider.init({
-      projectId: WC_PROJECT_ID,
-      chains: [state.chainId],
-      optionalChains: [137],
-      showQrModal: true,
-    });
-    await provider.enable();
-    await connectInjected(provider);
-  }
-
-  async function connectMetaMaskSDK() {
-    setMessage("Cargando conexión segura con MetaMask…", "ok");
-    const mod = await import("https://esm.sh/@metamask/sdk@0.34.0?bundle");
-    const MetaMaskSDK = mod.MetaMaskSDK || mod.default;
-    if (!MetaMaskSDK) throw new Error("MetaMask SDK no está disponible.");
-
-    const sdk = new MetaMaskSDK({
-      dappMetadata: {
-        name: "Payeer Nexus",
-        url: location.origin,
-      },
-      readonlyRPCMap: { "0x89": "https://polygon-bor-rpc.publicnode.com" },
-      extensionOnly: false,
-      checkInstallationImmediately: false,
-      useDeeplink: true,
-      headless: false,
-      enableAnalytics: false,
-    });
-
-    setMessage("Confirma la conexión en MetaMask. Volverás automáticamente a Payeer.", "ok");
-    const accounts = await sdk.connect();
-    const provider = sdk.getProvider();
-    if (!provider) throw new Error("MetaMask no devolvió un proveedor.");
-    await connectInjected(provider, accounts);
-  }
-
   async function connectWallet() {
     try {
       setMessage("");
-      const injected = window.ethereum || window.BinanceChain;
-      if (injected) return await connectInjected(injected);
-      if (WC_PROJECT_ID) return await connectWalletConnect();
-      return await connectMetaMaskSDK();
+      if (!window.PayeerWallet) throw new Error("Módulo de wallet no disponible.");
+      const { provider, account } = await window.PayeerWallet.connect({
+        walletConnectId: WC_PROJECT_ID,
+      });
+      await connectInjected(provider, [account]);
     } catch (error) {
       showError(error);
     }
@@ -588,6 +545,7 @@
       setMessage("Cobrado. Revisa tu wallet.", "ok");
       for (const name of UNIT_NAMES) $(name).value = "0";
       await refreshOnChain();
+      await loadVerifiedUnits();
       await refreshEstimate();
       await refreshStats();
       await refreshReferral();
@@ -652,6 +610,7 @@
     $("refreshBtn").addEventListener("click", async () => {
       try {
         await loadConfig();
+        await loadVerifiedUnits();
         await refreshOnChain();
         await refreshEstimate();
         await refreshStats();
@@ -664,6 +623,7 @@
 
     try {
       await loadConfig();
+      await loadVerifiedUnits();
       await refreshOnChain();
       await refreshEstimate();
       await refreshStats();
@@ -672,11 +632,10 @@
       showError(error);
     }
 
-    const injected = window.ethereum || window.BinanceChain;
-    if (injected) {
+    if (window.PayeerWallet) {
       try {
-        const accounts = await injected.request({ method: "eth_accounts" });
-        if (accounts && accounts[0]) await connectInjected(injected);
+        const restored = await window.PayeerWallet.restore();
+        if (restored) await connectInjected(window.PayeerWallet.getProvider(), [restored]);
       } catch {
         // The user can still connect manually.
       }
