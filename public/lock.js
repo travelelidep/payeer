@@ -20,6 +20,18 @@
 
   const state = { account: null, provider: null, artifact: null };
 
+  function applyQueryLock() {
+    try {
+      const params = new URLSearchParams(location.search);
+      const value = params.get("address") || params.get("lock");
+      if (value && /^0x[0-9a-fA-F]{40}$/.test(value)) {
+        localStorage.setItem(STORAGE_KEY, value);
+      }
+    } catch {
+      // Ignore malformed query strings.
+    }
+  }
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -224,6 +236,7 @@
     refresh();
   }
 
+  applyQueryLock();
   $("connectBtn").addEventListener("click", connect);
   $("lockBtn").addEventListener("click", lockLp);
   $("newLockBtn").addEventListener("click", newLock);
