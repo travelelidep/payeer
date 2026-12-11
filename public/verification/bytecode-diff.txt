@@ -1,0 +1,20 @@
+artifact vs on-chain runtime
+length: 6713 bytes
+first diff offset: 961
+diff bytes: 12
+
+offset 961: artifact 00 -> onchain 6b
+offset 962: artifact 00 -> onchain 17
+offset 963: artifact 00 -> onchain c9
+offset 964: artifact 00 -> onchain 58
+offset 3470: artifact 00 -> onchain 6b
+offset 3471: artifact 00 -> onchain 17
+offset 3472: artifact 00 -> onchain c9
+offset 3473: artifact 00 -> onchain 58
+offset 5759: artifact 00 -> onchain 6b
+offset 5760: artifact 00 -> onchain 17
+offset 5761: artifact 00 -> onchain c9
+offset 5762: artifact 00 -> onchain 58
+
+immutableReferences (start,length): 933,32 ; 3442,32 ; 5731,32
+All differing bytes are inside the startTime immutable slots.

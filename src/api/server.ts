@@ -168,12 +168,30 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/liquidity-lock.json": { file: "liquidity-lock.json", type: "application/json; charset=utf-8" },
       "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
+      "/verify": { file: "verify.html", type: "text/html; charset=utf-8" },
+      "/verify.html": { file: "verify.html", type: "text/html; charset=utf-8" },
+      "/verification/README.md": { file: "verification/README.md", type: "text/markdown; charset=utf-8" },
+      "/verification/PayeerNexusTokenV2.json": { file: "verification/PayeerNexusTokenV2.json", type: "application/json; charset=utf-8" },
+      "/verification/constructor-args.txt": { file: "verification/constructor-args.txt", type: "text/plain; charset=utf-8" },
+      "/verification/metadata-hash.txt": { file: "verification/metadata-hash.txt", type: "text/plain; charset=utf-8" },
+      "/verification/bytecode-diff.txt": { file: "verification/bytecode-diff.txt", type: "text/plain; charset=utf-8" },
+      "/verification/support-ticket.md": { file: "verification/support-ticket.md", type: "text/markdown; charset=utf-8" },
     };
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {
       const content = await readFile(join(process.cwd(), "public", staticFile.file), "utf-8");
       res.writeHead(200, { "Content-Type": staticFile.type });
       return res.end(content);
+    }
+
+    if (pathname === "/verification/payeer-verification-package.zip" && method === "GET") {
+      const zip = await readFile(join(process.cwd(), "public", "verification", "payeer-verification-package.zip"));
+      res.writeHead(200, {
+        "Content-Type": "application/zip",
+        "Content-Disposition": 'attachment; filename="payeer-verification-package.zip"',
+        "Cache-Control": "public, max-age=300",
+      });
+      return res.end(zip);
     }
 
     if (pathname === "/payn-logo.png" && method === "GET") {

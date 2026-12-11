@@ -1,0 +1,10 @@
+{
+  "name": "payn-verification-package",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Reproducible build evidence for PAYN v2 (Polygon mainnet)",
+  "dependencies": {
+    "solc": "0.8.20"
+  }
+}
