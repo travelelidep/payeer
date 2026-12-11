@@ -164,9 +164,19 @@
       const slippageText = $("slippage").value.trim();
       if (!paynText || !polText) throw new Error("Indica cuánto PAYN y cuánto POL quieres aportar.");
 
-      const paynAmount = ethers.parseUnits(paynText, 18);
-      const polAmount = ethers.parseEther(polText);
-      const slippageBps = BigInt(Math.max(0, Math.min(50, Number(slippageText || "1"))) * 100);
+      let paynAmount;
+      let polAmount;
+      try {
+        paynAmount = ethers.parseUnits(paynText.replace(",", "."), 18);
+        polAmount = ethers.parseEther(polText.replace(",", "."));
+      } catch {
+        throw new Error("Monto inválido. Usa solo números, por ejemplo 10000 y 100.");
+      }
+      const slippageValue = Number(String(slippageText || "1").replace("%", "").replace(",", "."));
+      if (!Number.isFinite(slippageValue) || slippageValue < 0) {
+        throw new Error("Slippage inválido. Escribe un número, por ejemplo 1.");
+      }
+      const slippageBps = BigInt(Math.round(Math.min(50, slippageValue) * 100));
       if (paynAmount <= 0n || polAmount <= 0n) throw new Error("Los montos deben ser mayores que cero.");
 
       const browserProvider = new ethers.BrowserProvider(state.provider);
@@ -242,6 +252,10 @@
         : raw;
       setStatus(message, "error");
       log("ERROR: " + message);
+      try {
+        await refreshBalances();
+        await refreshPair();
+      } catch {}
     }
   }
 
