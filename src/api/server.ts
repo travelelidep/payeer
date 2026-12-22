@@ -193,6 +193,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
       "/vendor/ethers.umd.min.js": { file: "vendor/ethers.umd.min.js", type: "application/javascript; charset=utf-8" },
+      "/signer": { file: "signer.html", type: "text/html; charset=utf-8" },
       "/verify": { file: "verify.html", type: "text/html; charset=utf-8" },
       "/verify.html": { file: "verify.html", type: "text/html; charset=utf-8" },
       "/terms": { file: "terms.html", type: "text/html; charset=utf-8" },
