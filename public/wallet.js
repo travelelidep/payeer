@@ -69,7 +69,7 @@
     const MetaMaskSDK = mod.MetaMaskSDK || mod.default;
     if (!MetaMaskSDK) throw new Error("MetaMask SDK no está disponible.");
     const sdk = new MetaMaskSDK({
-      dappMetadata: { name: "Payeer Nexus", url: window.location.origin },
+      dappMetadata: { name: "PAYN Nexus", url: window.location.origin },
       readonlyRPCMap: { "0x89": "https://polygon-bor-rpc.publicnode.com" },
       extensionOnly: false,
       checkInstallationImmediately: false,

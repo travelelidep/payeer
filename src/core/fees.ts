@@ -17,7 +17,7 @@ export const FEE_SCHEDULE = {
     label: "Pagos (gateway)",
     bps: 200,
     percent: 2,
-    description: "Comisión Payeer por pago procesado. El comercio recibe el 98%.",
+    description: "Comisión de la pasarela por pago procesado. El comercio recibe el 98%.",
   },
   swap: {
     id: "swap",
@@ -48,7 +48,7 @@ export const REFERRAL_POLICY = {
 } as const;
 
 export const PROVIDER_COSTS = [
-  { id: "stripe", label: "Stripe", note: "1.5% + fee fijo. Es coste del proveedor, no de Payeer." },
+  { id: "stripe", label: "Stripe", note: "1.5% + fee fijo. Es coste del proveedor, no de la pasarela." },
   { id: "orca", label: "OrcaRail", note: "0.5% (primeros 100 pagos sin comisión). Coste del proveedor." },
   { id: "circle", label: "Circle (USDC)", note: "Coste según Circle. Se suma aparte." },
   { id: "btcpay", label: "BTCPay Server", note: "0% de proveedor; tú pagas el nodo y el gas." },

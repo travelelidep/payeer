@@ -190,6 +190,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/vendor/ethers.umd.min.js": { file: "vendor/ethers.umd.min.js", type: "application/javascript; charset=utf-8" },
       "/verify": { file: "verify.html", type: "text/html; charset=utf-8" },
       "/verify.html": { file: "verify.html", type: "text/html; charset=utf-8" },
+      "/terms": { file: "terms.html", type: "text/html; charset=utf-8" },
+      "/terms.html": { file: "terms.html", type: "text/html; charset=utf-8" },
+      "/privacy": { file: "privacy.html", type: "text/html; charset=utf-8" },
+      "/privacy.html": { file: "privacy.html", type: "text/html; charset=utf-8" },
+      "/contact": { file: "contact.html", type: "text/html; charset=utf-8" },
+      "/contact.html": { file: "contact.html", type: "text/html; charset=utf-8" },
+      "/robots.txt": { file: "robots.txt", type: "text/plain; charset=utf-8" },
+      "/sitemap.xml": { file: "sitemap.xml", type: "application/xml; charset=utf-8" },
       "/verification/README.md": { file: "verification/README.md", type: "text/markdown; charset=utf-8" },
       "/verification/PayeerNexusTokenV2.json": { file: "verification/PayeerNexusTokenV2.json", type: "application/json; charset=utf-8" },
       "/verification/constructor-args.txt": { file: "verification/constructor-args.txt", type: "text/plain; charset=utf-8" },
@@ -816,7 +824,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
 const server = createServer(handleRequest);
 
 server.listen(PORT, () => {
-  console.log("Payeer Payment Gateway running on http://localhost:" + PORT);
+  console.log("PAYN Nexus gateway running on http://localhost:" + PORT);
   const providers = getAvailableProviders();
   console.log("Available providers: " + (providers.join(", ") || "none"));
   console.log("Default provider: " + (getDefaultProvider() || "none"));

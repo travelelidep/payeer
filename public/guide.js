@@ -157,13 +157,13 @@
   dialog.innerHTML = `
     <header class="payeer-guide-head">
       <div>
-        <div class="payeer-guide-kicker">PAYEER // NEXUS</div>
+        <div class="payeer-guide-kicker">PAYN // NEXUS</div>
         <h2 id="payeerGuideTitle"><span class="payeer-guide-icon" aria-hidden="true">${bookSvg}</span>Cómo funciona y cómo ganas</h2>
       </div>
       <button class="payeer-guide-close" type="button" data-guide-close aria-label="Cerrar guía" autofocus>✕</button>
     </header>
     <div class="payeer-guide-body">
-      <p>Payeer Nexus combina una <strong>pasarela de pagos</strong> con un sistema de <strong>minería de PAYN</strong> en Polygon. Aquí tienes el recorrido completo, sin letra pequeña.</p>
+      <p>PAYN Nexus combina una <strong>pasarela de pagos</strong> con un sistema de <strong>minería de PAYN</strong> en Polygon. Aquí tienes el recorrido completo, sin letra pequeña.</p>
 
       <div class="payeer-guide-note">
         <strong>Estado actual:</strong> la minería PAYN v2 está activa en Polygon mainnet. La pasarela de pagos requiere credenciales de un proveedor real (Stripe, OrcaRail, Circle o BTCPay); sin ellas no procesa pagos. Las tarifas están en una sola tabla (pagos 2%, intercambio 1.5%) y los referidos son de un solo nivel (5%). Las unidades de minería se verifican en el servidor antes de firmar el vale.
@@ -172,13 +172,13 @@
       <h3>1. Conecta tu wallet</h3>
       <ol>
         <li>Abre <strong>Minería PAYN</strong> y pulsa <strong>Conectar billetera</strong>.</li>
-        <li>En desktop, escanea el QR con MetaMask. En móvil, elige <strong>Mobile</strong>: MetaMask se abre para aprobar y vuelve sola a Payeer.</li>
-        <li>Si abres Payeer dentro del navegador de MetaMask, la conexión es instantánea.</li>
+        <li>En desktop, escanea el QR con MetaMask. En móvil, elige <strong>Mobile</strong>: MetaMask se abre para aprobar y vuelve sola a PAYN.</li>
+        <li>Si abres PAYN dentro del navegador de MetaMask, la conexión es instantánea.</li>
         <li>Necesitas <strong>POL</strong> en Polygon para pagar el gas de cada cobro. El contrato paga PAYN, no POL.</li>
       </ol>
 
       <h3>2. Mina PAYN</h3>
-      <p>La minería mide tu aporte a la red con cinco tipos de unidades. Payeer calcula un <strong>score</strong> con ellas y el contrato lo convierte en recompensa usando un vale firmado:</p>
+      <p>La minería mide tu aporte a la red con cinco tipos de unidades. PAYN calcula un <strong>score</strong> con ellas y el contrato lo convierte en recompensa usando un vale firmado:</p>
       <table>
         <thead><tr><th>Unidad</th><th>Peso</th><th>Qué representa</th></tr></thead>
         <tbody>
@@ -221,7 +221,7 @@
       <h3>5. Tokenomics de PAYN</h3>
       <table>
         <tbody>
-          <tr><th>Token</th><td>Payeer Nexus (PAYN)</td></tr>
+          <tr><th>Token</th><td>PAYN Nexus (PAYN)</td></tr>
           <tr><th>Red</th><td>Polygon mainnet · chainId 137</td></tr>
           <tr><th>Suministro total</th><td>1.000.000 PAYN</td></tr>
           <tr><th>Owner al despliegue</th><td>100.000 PAYN</td></tr>
@@ -235,13 +235,13 @@
       <ol>
         <li>Conecta MetaMask y pulsa <strong>Importar PAYN</strong> para ver el token en tu wallet.</li>
         <li>El relé registra tus unidades. La página muestra las unidades verificadas por el servidor y la recompensa estimada.</li>
-        <li>Pulsa <strong>Reclamar recompensa</strong>. Payeer firma un vale y MetaMask te pide confirmar la transacción.</li>
+        <li>Pulsa <strong>Reclamar recompensa</strong>. PAYN firma un vale y MetaMask te pide confirmar la transacción.</li>
         <li>Espera la confirmación en Polygon. El contrato marca el vale como usado para evitar dobles cobros.</li>
       </ol>
       <p class="payeer-guide-note">Cada vale es único y tiene vencimiento. Si rechazas la transacción o el gas es insuficiente, no se cobra nada.</p>
 
       <h3>7. La pasarela de pagos</h3>
-      <p>Payeer también permite crear <strong>payment intents</strong> con Stripe, OrcaRail, Circle o BTCPay. La comisión de Payeer es una sola: <strong>2%</strong> en pagos y <strong>1.5%</strong> en intercambio. Los costes del proveedor se suman aparte. En producción, el cliente paga, el proveedor confirma por webhook firmado y el pago queda registrado. La pasarela no procesa pagos hasta configurar credenciales de un proveedor real.</p>
+      <p>PAYN también permite crear <strong>payment intents</strong> con Stripe, OrcaRail, Circle o BTCPay. La comisión de PAYN es una sola: <strong>2%</strong> en pagos y <strong>1.5%</strong> en intercambio. Los costes del proveedor se suman aparte. En producción, el cliente paga, el proveedor confirma por webhook firmado y el pago queda registrado. La pasarela no procesa pagos hasta configurar credenciales de un proveedor real.</p>
 
       <h3>8. Preguntas frecuentes</h3>
       <details><summary>¿Necesito invertir para minar?</summary><p>No. Solo necesitas una wallet en Polygon y POL para el gas. La recompensa se paga en PAYN.</p></details>
