@@ -11,7 +11,7 @@
   body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:#eef5fb; color:var(--ink); }
   header { background:#fff; border-bottom:1px solid #d7e6f3; padding:16px 20px; display:flex; justify-content:space-between; align-items:center; }
   header strong { color:var(--blue); letter-spacing:.08em; }
-  main { max-width: 880px; margin: 24px auto 70px; padding: 0 16px; }
+  main { max-width: 900px; margin: 24px auto 70px; padding: 0 16px; }
   h1 { font-size: 26px; margin: 0 0 6px; }
   h2 { font-size: 18px; margin: 0 0 14px; }
   p.lead { color:#4a6480; margin:0 0 22px; }
@@ -20,11 +20,10 @@
   .row:last-child { border-bottom:none; }
   .row .k { color:var(--grey); }
   .row .v { font-family: ui-monospace, Menlo, monospace; font-size:13px; word-break:break-all; text-align:right; }
-  .row .v b { color: var(--green); }
-  .row .v s { color: var(--red); }
   button { font: inherit; font-weight:600; border:none; border-radius:10px; padding:12px 18px; cursor:pointer; background:var(--blue); color:#fff; margin-right:8px; }
   button.ghost { background:#e7f1fb; color:var(--blue); }
   button.danger { background:#c0392b; }
+  button.small { padding:8px 14px; font-size:14px; }
   button:disabled { opacity:.45; cursor:not-allowed; }
   .state { border-radius:10px; padding:12px 14px; font-size:14px; margin-bottom:14px; }
   .ok { background:#e6f6ef; color:var(--green); }
@@ -32,17 +31,18 @@
   .info { background:#eaf3fc; color:#1a5c93; }
   #log { font-family: ui-monospace, Menlo, monospace; font-size:13px; white-space:pre-wrap; color:#33506b; margin-top:14px; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #e3eef8; }
+  th, td { text-align:left; padding:10px 6px; border-bottom:1px solid #e3eef8; vertical-align:middle; }
   th { color:var(--grey); font-weight:600; }
   .done { color:var(--green); font-weight:700; }
   .todo { color:var(--red); font-weight:700; }
+  .mono { font-family: ui-monospace, Menlo, monospace; }
 </style>
 </head>
 <body>
 <header><strong>PAYN // NEXUS</strong><a href="/mining">← Minería</a></header>
 <main>
   <h1>Administración: plan de minería de 50 años</h1>
-  <p class="lead">Cada botón firma una transacción dentro de MetaMask con la wallet owner. Nada se ejecuta sin tu confirmación.</p>
+  <p class="lead">Una transacción por parámetro. Cada botón abre MetaMask una vez. Nada se ejecuta sin tu confirmación.</p>
 
   <section class="card">
     <h2>Estado actual</h2>
@@ -52,7 +52,7 @@
     <div class="row"><span class="k">Halving</span><span class="v" id="halving">—</span></div>
     <div class="row"><span class="k">Máximo por cobro</span><span class="v" id="maxclaim">—</span></div>
     <div class="row"><span class="k">Pagado este año</span><span class="v" id="paid">—</span></div>
-    <div class="row"><span class="k">Token v1 (a pausar)</span><span class="v" id="v1state">—</span></div>
+    <div class="row"><span class="k">Token v1</span><span class="v" id="v1state">—</span></div>
   </section>
 
   <section class="card">
@@ -62,32 +62,36 @@
   </section>
 
   <section class="card">
-    <h2>Plan propuesto</h2>
+    <h2>Plan de 50 años</h2>
     <table>
-      <tr><th>Parámetro</th><th>Ahora</th><th>Nuevo</th><th>Por qué</th></tr>
-      <tr><td>Tope anual</td><td id="t1a">—</td><td>18.000 PAYN</td><td>900.000 ÷ 50 años</td></tr>
-      <tr><td>Halving</td><td id="t2a">—</td><td>50 años</td><td>sin recortes durante el plan</td></tr>
-      <tr><td>Máximo por cobro</td><td id="t3a">—</td><td>100 PAYN</td><td>evita que un solo cobro se lleve el mes</td></tr>
+      <tr><th>Parámetro</th><th>Ahora</th><th>Objetivo</th><th>Estado</th><th></th></tr>
+      <tr>
+        <td>Tope anual</td><td id="t1a" class="mono">—</td><td class="mono">18.000 PAYN</td>
+        <td id="s1" class="todo">pendiente</td><td><button id="b1" class="small" disabled>Aplicar</button></td>
+      </tr>
+      <tr>
+        <td>Halving</td><td id="t2a" class="mono">—</td><td class="mono">50 años</td>
+        <td id="s2" class="todo">pendiente</td><td><button id="b2" class="small" disabled>Aplicar</button></td>
+      </tr>
+      <tr>
+        <td>Máximo por cobro</td><td id="t3a" class="mono">—</td><td class="mono">100 PAYN</td>
+        <td id="s3" class="todo">pendiente</td><td><button id="b3" class="small" disabled>Aplicar</button></td>
+      </tr>
     </table>
-    <p class="lead" style="margin:16px 0 12px">Resultado: 18.000 × 50 = <strong>900.000 PAYN</strong>, el pool completo. A plena actividad dura 50 años; con menos actividad, más.</p>
-    <button id="applyPlan" disabled>Aplicar plan (3 transacciones)</button>
+    <p class="lead" style="margin:16px 0 12px">Objetivo: 18.000 × 50 = <strong>900.000 PAYN</strong>, el pool completo. A plena actividad dura 50 años; con menos actividad, más.</p>
+    <button id="applyPending" disabled>Completar lo que falta</button>
   </section>
 
   <section class="card">
     <h2>Pausar el token v1</h2>
-    <p class="lead" style="margin:0 0 14px">v1 (<code>0xd8e7…E16D</code>) conserva 1.000.000 PAYN sin usar y sigue activo. Pausarlo impide que ese millón se pueda reclamar nunca.</p>
-    <button id="pauseV1" class="danger" disabled>Pausar v1</button>
+    <p class="lead" style="margin:0 0 10px">v1 (<code>0xd8e7…E16D</code>) conserva 1.000.000 PAYN sin usar y sigue activo. Pausarlo impide que ese millón se pueda reclamar nunca.</p>
+    <div class="row"><span class="k">Estado</span><span class="v" id="v1row">—</span></div>
+    <button id="pauseV1" class="danger" disabled style="margin-top:12px">Pausar v1</button>
   </section>
 
   <section class="card">
-    <h2>Comprobación</h2>
-    <table>
-      <tr><td>Tope anual = 18.000</td><td id="c1" class="todo">pendiente</td></tr>
-      <tr><td>Halving = 50 años</td><td id="c2" class="todo">pendiente</td></tr>
-      <tr><td>Máximo por cobro = 100</td><td id="c3" class="todo">pendiente</td></tr>
-      <tr><td>v1 pausado</td><td id="c4" class="todo">pendiente</td></tr>
-    </table>
-    <button id="refresh" class="ghost" style="margin-top:14px">Actualizar estado</button>
+    <h2>Registro</h2>
+    <button id="refresh" class="ghost">Actualizar estado</button>
     <div id="log"></div>
   </section>
 </main>
@@ -101,12 +105,8 @@
   const RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://1rpc.io/matic", "https://polygon.drpc.org"];
   const CHAIN_ID = 137;
   const YEAR = 365 * 24 * 3600;
-  const PLAN = {
-    cap: 18000n * 10n ** 18n,
-    halving: BigInt(50 * YEAR),
-    maxClaim: 100n * 10n ** 18n,
-  };
-  const V2_ABI = [
+  const PLAN = { cap: 18000n * 10n ** 18n, halving: BigInt(50 * YEAR), maxClaim: 100n * 10n ** 18n };
+  const ABI2 = [
     "function owner() view returns (address)",
     "function rewardPool() view returns (uint256)",
     "function annualMintCap() view returns (uint256)",
@@ -117,16 +117,12 @@
     "function setHalvingInterval(uint256)",
     "function setMaxRewardPerClaim(uint256)",
   ];
-  const V1_ABI = [
-    "function paused() view returns (bool)",
-    "function balanceOf(address) view returns (uint256)",
-    "function pause()",
-  ];
+  const ABI1 = ["function paused() view returns (bool)", "function balanceOf(address) view returns (uint256)", "function pause()"];
   const $ = (id) => document.getElementById(id);
   const log = (m) => { $("log").textContent += m + "\n"; };
   const num = (v) => Number(ethers.formatUnits(v, 18)).toLocaleString("es-ES");
-  const years = (s) => { const n = Math.round(Number(s) / YEAR); return n + (n === 1 ? " año" : " años"); };
-  let provider, signer, account, owner, rpc;
+  const years = (v) => { const n = Math.round(Number(v) / YEAR); return n + (n === 1 ? " año" : " años"); };
+  let provider, signer, account, owner, rpc, cur = {};
 
   async function ensureRpc() {
     if (rpc) return rpc;
@@ -137,56 +133,9 @@
         await p.getBlockNumber();
         rpc = p;
         return rpc;
-      } catch (e) { console.warn("RPC no disponible", url); }
+      } catch (e) { log("RPC no disponible: " + url); }
     }
     throw new Error("ningún RPC respondió");
-  }
-
-  function mark(id, ok) {
-    const el = $(id);
-    el.textContent = ok ? "✔ hecho" : "pendiente";
-    el.className = ok ? "done" : "todo";
-  }
-
-  async function refresh() {
-    try {
-      const p = await ensureRpc();
-      const v2 = new ethers.Contract(V2, V2_ABI, p);
-      const v1 = new ethers.Contract(V1, V1_ABI, p);
-      const [pool, cap, halving, maxClaim, paid, paused] = await Promise.all([
-        v2.rewardPool(), v2.annualMintCap(), v2.halvingInterval(),
-        v2.maxRewardPerClaim(), v2.paidThisYear(), v1.paused(),
-      ]);
-      $("pool").textContent = num(pool) + " PAYN";
-      $("cap").textContent = num(cap) + " PAYN/año";
-      $("halving").textContent = years(halving);
-      $("maxclaim").textContent = num(maxClaim) + " PAYN";
-      $("paid").textContent = num(paid) + " PAYN";
-      $("v1state").textContent = paused ? "pausado ✔" : "ACTIVO";
-      $("t1a").textContent = num(cap) + " PAYN"; $("t1a").innerHTML = "<s>" + num(cap) + "</s>";
-      $("t2a").innerHTML = "<s>" + years(halving) + "</s>";
-      $("t3a").innerHTML = "<s>" + num(maxClaim) + " PAYN</s>";
-      mark("c1", cap === PLAN.cap);
-      mark("c2", halving === PLAN.halving);
-      mark("c3", maxClaim === PLAN.maxClaim);
-      mark("c4", paused === true);
-      if (account) {
-        const o = await v2.owner();
-        owner = o;
-        checkOwner();
-      }
-    } catch (e) {
-      log("No se pudo leer el estado: " + (e.shortMessage || e.message));
-    }
-  }
-
-  function checkOwner() {
-    const isOwner = account && owner && account.toLowerCase() === owner.toLowerCase();
-    $("applyPlan").disabled = !isOwner;
-    $("pauseV1").disabled = !isOwner;
-    if (isOwner) setState("ok", "Conectado con la wallet owner. Puedes firmar las transacciones.");
-    else setState("warn", "Esta cuenta no es la owner. Cambia de cuenta en MetaMask.");
-    return isOwner;
   }
 
   function setState(kind, text) {
@@ -195,8 +144,69 @@
     el.textContent = text;
   }
 
+  function step(buttonId, statusId, ok) {
+    $(statusId).textContent = ok ? "✔ hecho" : "pendiente";
+    $(statusId).className = ok ? "done" : "todo";
+    const b = $(buttonId);
+    b.textContent = ok ? "Ya aplicado" : "Aplicar";
+    b.disabled = ok || !account;
+  }
+
+  async function refresh() {
+    try {
+      const p = await ensureRpc();
+      const v2 = new ethers.Contract(V2, ABI2, p);
+      const v1 = new ethers.Contract(V1, ABI1, p);
+      const [pool, cap, halving, maxClaim, paid, paused, bal1] = await Promise.all([
+        v2.rewardPool(), v2.annualMintCap(), v2.halvingInterval(),
+        v2.maxRewardPerClaim(), v2.paidThisYear(), v1.paused(), v1.balanceOf(V1),
+      ]);
+      cur = { cap, halving, maxClaim, paused };
+      $("pool").textContent = num(pool) + " PAYN";
+      $("cap").textContent = num(cap) + " PAYN/año";
+      $("halving").textContent = years(halving);
+      $("maxclaim").textContent = num(maxClaim) + " PAYN";
+      $("paid").textContent = num(paid) + " PAYN";
+      $("v1state").textContent = paused ? "pausado ✔" : "ACTIVO";
+      $("v1row").textContent = paused ? "pausado ✔ · " + num(bal1) + " PAYN inmovibles" : "ACTIVO · " + num(bal1) + " PAYN reclamables";
+      $("t1a").textContent = num(cap) + " PAYN";
+      $("t2a").textContent = years(halving);
+      $("t3a").textContent = num(maxClaim) + " PAYN";
+      const okCap = cap === PLAN.cap, okHalf = halving === PLAN.halving, okMax = maxClaim === PLAN.maxClaim;
+      step("b1", "s1", okCap);
+      step("b2", "s2", okHalf);
+      step("b3", "s3", okMax);
+      const pending = (!okCap ? 1 : 0) + (!okHalf ? 1 : 0) + (!okMax ? 1 : 0);
+      const ap = $("applyPending");
+      ap.textContent = pending === 0 ? "Plan completo ✔" : "Completar lo que falta (" + pending + ")";
+      ap.disabled = pending === 0 || !account;
+      $("pauseV1").disabled = paused || !account;
+      $("pauseV1").textContent = paused ? "v1 ya está pausado" : "Pausar v1";
+      if (account) { owner = await v2.owner(); checkOwner(); }
+    } catch (e) {
+      log("No se pudo leer el estado: " + (e.shortMessage || e.message));
+    }
+  }
+
+  function checkOwner() {
+    const isOwner = account && owner && account.toLowerCase() === owner.toLowerCase();
+    if (!isOwner) {
+      setState("warn", "Esta cuenta no es la owner. Cambia de cuenta en MetaMask.");
+      ["b1", "b2", "b3", "applyPending", "pauseV1"].forEach((id) => ($(id).disabled = true));
+      return false;
+    }
+    setState("ok", "Conectado con la wallet owner. Puedes firmar.");
+    $("b1").disabled = cur.cap === PLAN.cap;
+    $("b2").disabled = cur.halving === PLAN.halving;
+    $("b3").disabled = cur.maxClaim === PLAN.maxClaim;
+    const pending = Number(cur.cap !== PLAN.cap) + Number(cur.halving !== PLAN.halving) + Number(cur.maxClaim !== PLAN.maxClaim);
+    $("applyPending").disabled = pending === 0;
+    $("pauseV1").disabled = cur.paused === true;
+    return true;
+  }
+
   async function connect() {
-    if (!window.ethereum) { setState("warn", "MetaMask no detectado. Abre esta página dentro de MetaMask."); return; }
+    if (!window.ethereum) { setState("warn", "MetaMask no detectado. Abre la página dentro de MetaMask."); return; }
     try {
       provider = new ethers.BrowserProvider(window.ethereum);
       const chain = await window.ethereum.request({ method: "eth_chainId" });
@@ -215,47 +225,63 @@
     }
   }
 
-  async function send(label, contract, method, arg) {
-    const tx = arg === undefined ? await contract[method]() : await contract[method](arg);
-    log(label + " → tx " + tx.hash);
-    await tx.wait();
-    log(label + " confirmada");
+  async function run(label, fn) {
+    try {
+      log(label + "…");
+      const tx = await fn();
+      log("  tx enviada: " + tx.hash);
+      log("  esperando confirmación…");
+      const rc = await tx.wait();
+      log("  confirmada en el bloque " + rc.blockNumber + " · estado " + (rc.status === 1 ? "ok" : "FALLIDA"));
+      await refresh();
+      return true;
+    } catch (e) {
+      const msg = e.shortMessage || e.message || String(e);
+      log("  ✘ " + label + " no se ejecutó: " + msg);
+      if (/rejected|denied|cancel/i.test(msg)) log("  Cancelaste en MetaMask. Sigue pendiente; puedes reintentar solo este.");
+      return false;
+    }
   }
 
-  async function applyPlan() {
+  async function applyOne(key) {
     if (!signer || !checkOwner()) return;
-    $("applyPlan").disabled = true;
-    try {
-      const v2 = new ethers.Contract(V2, V2_ABI, signer);
-      await send("Tope anual 18.000", v2, "setAnnualMintCap", PLAN.cap);
-      await send("Halving 50 años", v2, "setHalvingInterval", PLAN.halving);
-      await send("Máximo por cobro 100", v2, "setMaxRewardPerClaim", PLAN.maxClaim);
-      await refresh();
-    } catch (e) {
-      log("Error: " + (e.shortMessage || e.message));
-    } finally {
-      $("applyPlan").disabled = false;
-      checkOwner();
+    const v2 = new ethers.Contract(V2, ABI2, signer);
+    const map = {
+      cap: ["Tope anual 18.000", () => v2.setAnnualMintCap(PLAN.cap)],
+      halving: ["Halving 50 años", () => v2.setHalvingInterval(PLAN.halving)],
+      maxClaim: ["Máximo por cobro 100", () => v2.setMaxRewardPerClaim(PLAN.maxClaim)],
+    };
+    const [label, fn] = map[key];
+    await run(label, fn);
+    checkOwner();
+  }
+
+  async function applyPending() {
+    if (!signer || !checkOwner()) return;
+    const v2 = new ethers.Contract(V2, ABI2, signer);
+    const todo = [];
+    if (cur.cap !== PLAN.cap) todo.push(["Tope anual 18.000", () => v2.setAnnualMintCap(PLAN.cap)]);
+    if (cur.halving !== PLAN.halving) todo.push(["Halving 50 años", () => v2.setHalvingInterval(PLAN.halving)]);
+    if (cur.maxClaim !== PLAN.maxClaim) todo.push(["Máximo por cobro 100", () => v2.setMaxRewardPerClaim(PLAN.maxClaim)]);
+    log("Faltan " + todo.length + " transacciones. MetaMask pedirá confirmar una por una.");
+    for (let i = 0; i < todo.length; i++) {
+      log("— paso " + (i + 1) + " de " + todo.length);
+      const ok = await run(todo[i][0], todo[i][1]);
+      if (!ok) { log("Secuencia detenida. Pulsa otra vez para retomar donde quedó."); break; }
     }
   }
 
   async function pauseV1() {
     if (!signer || !checkOwner()) return;
-    $("pauseV1").disabled = true;
-    try {
-      const v1 = new ethers.Contract(V1, V1_ABI, signer);
-      await send("Pausar v1", v1, "pause");
-      await refresh();
-    } catch (e) {
-      log("Error: " + (e.shortMessage || e.message));
-    } finally {
-      $("pauseV1").disabled = false;
-      checkOwner();
-    }
+    await run("Pausar v1", () => new ethers.Contract(V1, ABI1, signer).pause());
+    checkOwner();
   }
 
   $("connect").addEventListener("click", connect);
-  $("applyPlan").addEventListener("click", applyPlan);
+  $("b1").addEventListener("click", () => applyOne("cap"));
+  $("b2").addEventListener("click", () => applyOne("halving"));
+  $("b3").addEventListener("click", () => applyOne("maxClaim"));
+  $("applyPending").addEventListener("click", applyPending);
   $("pauseV1").addEventListener("click", pauseV1);
   $("refresh").addEventListener("click", refresh);
   if (window.ethereum) { setState("info", "MetaMask detectado. Pulsa conectar."); window.ethereum.on("accountsChanged", () => window.location.reload()); }
