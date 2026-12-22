@@ -55,6 +55,23 @@ function getHeader(req: IncomingMessage, name: string): string {
   return value || "";
 }
 
+function requestOrigin(req: IncomingMessage): string {
+  const host = (getHeader(req, "x-forwarded-host") || getHeader(req, "host")).split(",")[0].trim();
+  if (!host) return "";
+  const proto = (getHeader(req, "x-forwarded-proto") || "https").split(",")[0].trim() || "https";
+  return `${proto}://${host}`;
+}
+
+function applySecurityHeaders(req: IncomingMessage, res: ServerResponse): void {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+  if (requestOrigin(req).startsWith("https://")) {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+}
+
 function readRawBody(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
     let body = "";
@@ -147,6 +164,8 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
   const { pathname, query } = parse(req.url || "", true);
   const method = req.method;
 
+  applySecurityHeaders(req, res);
+
   try {
     // Serve web app
     if ((pathname === "/" || pathname === "/index.html") && method === "GET") {
@@ -168,6 +187,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       "/liquidity-lock.json": { file: "liquidity-lock.json", type: "application/json; charset=utf-8" },
       "/wallet.js": { file: "wallet.js", type: "application/javascript; charset=utf-8" },
       "/guide.js": { file: "guide.js", type: "application/javascript; charset=utf-8" },
+      "/vendor/ethers.umd.min.js": { file: "vendor/ethers.umd.min.js", type: "application/javascript; charset=utf-8" },
       "/verify": { file: "verify.html", type: "text/html; charset=utf-8" },
       "/verify.html": { file: "verify.html", type: "text/html; charset=utf-8" },
       "/verification/README.md": { file: "verification/README.md", type: "text/markdown; charset=utf-8" },
@@ -205,12 +225,20 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     }
 
     if (pathname === "/tokenlist.json" && method === "GET") {
-      const list = await readFile(join(process.cwd(), "public", "tokenlist.json"), "utf-8");
+      const raw = await readFile(join(process.cwd(), "public", "tokenlist.json"), "utf-8");
+      const origin = requestOrigin(req);
+      let body = raw;
+      if (origin) {
+        const list = JSON.parse(raw);
+        list.logoURI = `${origin}/payn-logo.png`;
+        for (const token of list.tokens ?? []) token.logoURI = `${origin}/payn-logo.png`;
+        body = JSON.stringify(list, null, 2);
+      }
       res.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "public, max-age=300",
       });
-      return res.end(list);
+      return res.end(body);
     }
 
     // Single fee table (public)
