@@ -125,6 +125,7 @@
   const $ = (id) => document.getElementById(id);
   const log = (m) => { $("log").textContent += m + "\n"; };
   const num = (v) => Number(ethers.formatUnits(v, 18)).toLocaleString("es-ES");
+  const years = (s) => { const n = Math.round(Number(s) / YEAR); return n + (n === 1 ? " año" : " años"); };
   let provider, signer, account, owner, rpc;
 
   async function ensureRpc() {
@@ -158,12 +159,12 @@
       ]);
       $("pool").textContent = num(pool) + " PAYN";
       $("cap").textContent = num(cap) + " PAYN/año";
-      $("halving").textContent = (Number(halving) / YEAR).toFixed(0) + " años";
+      $("halving").textContent = years(halving);
       $("maxclaim").textContent = num(maxClaim) + " PAYN";
       $("paid").textContent = num(paid) + " PAYN";
       $("v1state").textContent = paused ? "pausado ✔" : "ACTIVO";
       $("t1a").textContent = num(cap) + " PAYN"; $("t1a").innerHTML = "<s>" + num(cap) + "</s>";
-      $("t2a").innerHTML = "<s>" + (Number(halving) / YEAR).toFixed(0) + " años</s>";
+      $("t2a").innerHTML = "<s>" + years(halving) + "</s>";
       $("t3a").innerHTML = "<s>" + num(maxClaim) + " PAYN</s>";
       mark("c1", cap === PLAN.cap);
       mark("c2", halving === PLAN.halving);
