@@ -271,10 +271,12 @@
     const fmt = (value) => {
       const [int, dec] = ethers.formatUnits(value, decimals).split(".");
       const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      return dec ? grouped + "," + dec : grouped;
+      const trimmed = (dec || "").replace(/0+$/, "");
+      return trimmed ? grouped + "," + trimmed : grouped;
     };
-    $("pool").textContent = fmt(pool) + " " + symbol;
-    $("maxClaim").textContent = fmt(maxClaim) + " " + symbol;
+    const ticker = symbol.toUpperCase();
+    $("pool").textContent = fmt(pool) + " " + ticker;
+    $("maxClaim").textContent = fmt(maxClaim) + " " + ticker;
     try {
       const [gross, bpsDen, refBps, ownBps] = await Promise.all([
         contract.rewardFor(12, 10, 10, 10, 0),
