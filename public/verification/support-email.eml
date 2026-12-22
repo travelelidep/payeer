@@ -7,6 +7,7 @@ Content-Type: multipart/mixed; boundary="===============4595732708066722869=="
 --===============4595732708066722869==
 Content-Type: text/plain; charset="utf-8"
 Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
 
 This message was drafted by an AI agent (OpenHands) on behalf of the contract=
  owner.
@@ -19,40 +20,61 @@ I am requesting manual verification of the following contract:
 - Network: Polygon mainnet (chain 137)
 - Creation tx: 0x45bff3c8b512aa49b577845201ffc55185ace93e38f9f0c9dad8b0ff80da=
 970e
-- Compiler: 0.8.20+commit.a1b79de6.Emscripten.clang
+- Block: 98676988
+- Compiler: 0.8.20+commit.a1b79de6
 - Settings: optimizer enabled, runs 200, viaIR: true, evmVersion: shanghai
 - Metadata hash: 5f6bc2e0c792bac83e8a4bf1f38a510a894ee6228bd80fbf3d62b1812ee6=
 471c
 
-The contract was deployed with a solc import-callback build: the main source =
-is in `sources` and the OpenZeppelin imports are loaded on demand. The exact =
-deployment artifact is attached. The creation transaction input starts with t=
-he artifact's creation bytecode (8,499 bytes), and the on-chain runtime diffe=
-rs only in the 12 bytes of the `startTime` immutable slots.
+SUMMARY
 
-Standard JSON verification fails with `bytecode does NOT match` even though t=
-he metadata hash matches, because the standard JSON input recompiles all sour=
-ces in a different order. This is a source-unit ordering issue, not a source =
-mismatch.
+The contract was deployed with solc's import callback API: the main source is=
+ passed in "sources" and the OpenZeppelin imports are loaded on demand. That =
+build is fully reproducible and matches the deployment exactly. A standard JS=
+ON input with the same 9 sources and identical settings produces a different =
+runtime, so verification reports "bytecode does NOT match" even though the me=
+tadata hash is identical.
 
-The attached package contains:
+REPRODUCTION EVIDENCE
 
-- `sources/` =E2=80=94 `src/PayeerNexusTokenV2.sol` + 8 OpenZeppelin 5.0.2 so=
-urces
-- `artifact/PayeerNexusTokenV2.json` =E2=80=94 exact deployment artifact
-- `compile-package.js` =E2=80=94 self-contained import-callback build; prints=
- `MATCH`
-- `reference/compile.js` =E2=80=94 original repo compile script
-- `constructor-args.txt` =E2=80=94 288-byte constructor arguments
-- `metadata-hash.txt`
-- `bytecode-diff.txt` =E2=80=94 exact 12-byte diff and immutable slots
-- `checksums.txt` =E2=80=94 SHA-256 of every file
+1. Import-callback build (the deployment): 0 differing bytes. Runtime 6,713 b=
+ytes, creation 8,499 bytes, byte-for-byte identical to the artifact.
 
-The package is also available at:
-https://payeer.onrender.com/verification/payeer-verification-package.zip
+2. Standard JSON, same sources, same settings: same runtime length (6,713 byt=
+es) but 1,133 differing bytes, from offset 630 to offset 6,626. The differenc=
+es are spread across the executable code, not confined to the metadata traile=
+r.
 
-Could you verify the contract manually with this build, or tell us the exact =
-standard JSON input that reproduces the artifact?
+3. Two independent compilers, identical result: solc-js 0.8.20+commit.a1b79de=
+6.Emscripten.clang and native solc 0.8.20+commit.a1b79de6.Linux.g++. Both pro=
+duce the same 1,133-byte difference.
+
+4. Source ordering is not the cause. Inlining the sources in import-resolutio=
+n order and in alphabetical order both yield the same 1,133-byte difference.
+
+5. On-chain runtime vs artifact: 12 differing bytes at offsets 961-964, 3,470=
+-3,473 and 5,759-5,762, exactly the three startTime immutable slots. The crea=
+tion transaction input starts with the artifact's creation bytecode.
+
+WHAT WE ARE ASKING
+
+Please verify the contract manually using the attached import-callback build,=
+ or tell us a standard JSON input that reproduces the artifact so we can subm=
+it it ourselves.
+
+ATTACHED PACKAGE
+
+- sources/ : src/PayeerNexusTokenV2.sol plus 8 OpenZeppelin 5.0.2 sources
+- artifact/PayeerNexusTokenV2.json : exact deployment artifact
+- compile-package.js : self-contained import-callback build, prints MATCH
+- reference/compile.js : original repo compile script
+- constructor-args.txt : 288-byte constructor arguments
+- metadata-hash.txt
+- bytecode-diff.txt : exact 12-byte diff and immutable slots
+- checksums.txt : SHA-256 of every file
+
+The package is also downloadable from https://payeer-v9h9.onrender.com/verifi=
+cation/payeer-verification-package.zip
 
 Thank you.
 
