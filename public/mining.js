@@ -7,6 +7,9 @@
     "function rewardFor(uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits) view returns (uint256)",
     "function rewardPool() view returns (uint256)",
     "function maxRewardPerClaim() view returns (uint256)",
+    "function BPS_DENOMINATOR() view returns (uint256)",
+    "function REFERRAL_BPS() view returns (uint256)",
+    "function OWNER_FEE_BPS() view returns (uint256)",
     "function scoreFor(uint256 relayUnits,uint256 storeUnits,uint256 uptimeUnits,uint256 callUnits,uint256 reputationUnits) pure returns (uint256)",
     "function usedReports(bytes32 reportHash) view returns (bool)",
     "function balanceOf(address account) view returns (uint256)",
@@ -259,12 +262,34 @@
     const provider =
       state.ethersProvider || new ethers.JsonRpcProvider(chain ? chain.rpc[0] : undefined);
     const contract = new ethers.Contract(config.contract, MINING_ABI, provider);
-    const [pool, symbol, decimals] = await Promise.all([
+    const [pool, symbol, decimals, maxClaim] = await Promise.all([
       contract.rewardPool(),
       contract.symbol(),
       contract.decimals(),
+      contract.maxRewardPerClaim(),
     ]);
-    $("pool").textContent = ethers.formatUnits(pool, decimals) + " " + symbol;
+    const fmt = (value) => {
+      const [int, dec] = ethers.formatUnits(value, decimals).split(".");
+      const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      return dec ? grouped + "," + dec : grouped;
+    };
+    $("pool").textContent = fmt(pool) + " " + symbol;
+    $("maxClaim").textContent = fmt(maxClaim) + " " + symbol;
+    try {
+      const [gross, bpsDen, refBps, ownBps] = await Promise.all([
+        contract.rewardFor(12, 10, 10, 10, 0),
+        contract.BPS_DENOMINATOR(),
+        contract.REFERRAL_BPS(),
+        contract.OWNER_FEE_BPS(),
+      ]);
+      const paid = gross > maxClaim ? maxClaim : gross;
+      const net = paid - (paid * refBps) / bpsDen - (paid * ownBps) / bpsDen;
+      $("simTypical").textContent =
+        "Simulación on-chain · 12/10/10/10 unidades → " +
+        fmt(paid) + " PAYN brutos · " + fmt(net) + " netos";
+    } catch {
+      $("simTypical").textContent = "";
+    }
     if (state.account) {
       const balance = await contract.balanceOf(state.account);
       $("walletPayn").textContent = ethers.formatUnits(balance, decimals) + " " + symbol;

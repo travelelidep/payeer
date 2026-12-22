@@ -15,7 +15,12 @@ import {
 } from "./handlers.js";
 import { CreatePaymentIntentParams, PaymentProvider } from "../core/types.js";
 import { formatEther, getAddress, isAddress, isHexString } from "ethers";
-import { MINING_WEIGHTS, getMiningConfig, isAllowedMiningUser } from "../mining/config.js";
+import {
+  MINING_WEIGHTS,
+  getMiningConfig,
+  getMiningPublicConfig,
+  isAllowedMiningUser,
+} from "../mining/config.js";
 import { getMiningFeeConfig, isFreeMiningUser, referralCreditWei } from "../mining/fees.js";
 import { REFERRAL_POLICY, feeTable } from "../core/fees.js";
 import { audit, getAuditMerged } from "../core/audit.js";
@@ -257,20 +262,24 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     // Mining configuration (public: the frontend needs the contract and chain)
     if (pathname === "/api/mining/config" && method === "GET") {
       const config = getMiningConfig();
+      const publicConfig = getMiningPublicConfig();
       const chainId = Number(process.env.CHAIN_ID || 137);
       const feeConfig = getMiningFeeConfig();
       const user = typeof query.user === "string" ? query.user : "";
       const free = feeConfig ? Boolean(user && isAddress(user) && isFreeMiningUser(user)) : true;
+      const version = config?.version ?? publicConfig?.version ?? 1;
       return sendJson(res, 200, {
         configured: Boolean(config),
-        chainId: config?.chainId ?? (Number.isInteger(chainId) ? chainId : 137),
-        contract: config?.contract ?? null,
+        canSign: Boolean(config),
+        chainId: config?.chainId ?? publicConfig?.chainId ?? (Number.isInteger(chainId) ? chainId : 137),
+        contract: config?.contract ?? publicConfig?.contract ?? null,
         reportSigner: config?.reportSignerAddress ?? null,
         weights: MINING_WEIGHTS,
-        rewardFactor: config?.rewardFactor ?? process.env.REWARD_FACTOR ?? "1000000000000000",
+        rewardFactor:
+          config?.rewardFactor ?? publicConfig?.rewardFactor ?? process.env.REWARD_FACTOR ?? "1000000000000000",
         voucherTtlSeconds: config?.voucherTtlSeconds ?? 600,
-        version: config?.version ?? 1,
-        split: config?.version === 2 ? { ownerBps: 500, referralBps: 500 } : null,
+        version,
+        split: version === 2 ? { ownerBps: 500, referralBps: 500 } : null,
         unitsMode: getUnitsMode(),
         referral: {
           levels: REFERRAL_POLICY.levels,
