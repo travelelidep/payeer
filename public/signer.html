@@ -63,7 +63,11 @@
 (function () {
   "use strict";
   const CONTRACT = "0x968F73eDAeb93b7Be4F73bed105e6ad62B3fD80a";
-  const RPC = "https://polygon-bor-rpc.publicnode.com";
+  const RPCS = [
+    "https://polygon-bor-rpc.publicnode.com",
+    "https://1rpc.io/matic",
+    "https://polygon.drpc.org",
+  ];
   const CHAIN_ID = 137;
   const ABI = [
     "function owner() view returns (address)",
@@ -72,9 +76,27 @@
   ];
   const $ = (id) => document.getElementById(id);
   const log = (msg) => { $("log").textContent += msg + "\n"; };
-  const readProvider = new ethers.JsonRpcProvider(RPC, CHAIN_ID, { staticNetwork: true });
-  const readContract = new ethers.Contract(CONTRACT, ABI, readProvider);
-  let provider, signer, account, owner;
+  let provider, signer, account, owner, readContract;
+
+  async function ensureReadContract() {
+    if (readContract) return readContract;
+    if (provider) {
+      readContract = new ethers.Contract(CONTRACT, ABI, provider);
+      return readContract;
+    }
+    for (const url of RPCS) {
+      try {
+        const rpc = new ethers.JsonRpcProvider(url, CHAIN_ID, { staticNetwork: true });
+        const probe = new ethers.Contract(CONTRACT, ABI, rpc);
+        await probe.owner();
+        readContract = probe;
+        return readContract;
+      } catch (err) {
+        console.warn("RPC no disponible:", url, err.shortMessage || err.message);
+      }
+    }
+    throw new Error("ningún RPC respondió (red bloqueada)");
+  }
 
   function setState(kind, text) {
     const el = $("walletState");
@@ -84,10 +106,8 @@
 
   async function refresh() {
     try {
-      const [ownerAddr, signerAddr] = await Promise.all([
-        readContract.owner(),
-        readContract.reportSigner(),
-      ]);
+      const c = await ensureReadContract();
+      const [ownerAddr, signerAddr] = await Promise.all([c.owner(), c.reportSigner()]);
       owner = ownerAddr;
       $("owner").textContent = ownerAddr;
       $("signer").textContent = signerAddr;
@@ -95,6 +115,7 @@
       if (account) checkOwner();
     } catch (err) {
       log("No se pudo leer el contrato: " + (err.shortMessage || err.message));
+      setState("warn", "No se pudo leer el contrato. Pulsa Conectar MetaMask y se leerá a través de tu wallet.");
     }
   }
 
@@ -126,6 +147,8 @@
       account = await signer.getAddress();
       $("account").textContent = account;
       log("Conectado: " + account);
+      readContract = new ethers.Contract(CONTRACT, ABI, provider);
+      await refresh();
       checkOwner();
     } catch (err) {
       setState("warn", "No se pudo conectar: " + (err.shortMessage || err.message));
@@ -153,7 +176,7 @@
       const receipt = await tx.wait();
       log("Confirmada en el bloque " + receipt.blockNumber);
       await refresh();
-      const now = await readContract.reportSigner();
+      const now = await (await ensureReadContract()).reportSigner();
       if (now.toLowerCase() === target.toLowerCase()) {
         setState("ok", "Firmante actualizado. Escribe 'firmado' al asistente para terminar la configuración.");
         log("Firmante on-chain nuevo: " + now);
