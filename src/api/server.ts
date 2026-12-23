@@ -175,7 +175,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     // Serve web app
     if ((pathname === "/" || pathname === "/index.html") && method === "GET") {
       const html = await readFile(join(process.cwd(), "public", "index.html"), "utf-8");
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
       return res.end(html);
     }
 
@@ -216,7 +216,11 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
     const staticFile = pathname ? staticFiles[pathname] : undefined;
     if (staticFile && method === "GET") {
       const content = await readFile(join(process.cwd(), "public", staticFile.file), "utf-8");
-      res.writeHead(200, { "Content-Type": staticFile.type });
+      const revalidate = /html|javascript/.test(staticFile.type);
+      res.writeHead(200, {
+        "Content-Type": staticFile.type,
+        ...(revalidate ? { "Cache-Control": "no-cache, must-revalidate" } : {}),
+      });
       return res.end(content);
     }
 
@@ -821,7 +825,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse) {
       !pathname.includes(".")
     ) {
       const html = await readFile(join(process.cwd(), "public", "index.html"), "utf-8");
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, must-revalidate" });
       return res.end(html);
     }
 
