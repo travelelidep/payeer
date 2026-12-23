@@ -77,13 +77,21 @@
     .kv strong { font-variant-numeric: tabular-nums; text-align: right; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; overflow-wrap: anywhere; }
     button {
-      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border: 1px solid #B9CBE0; background: #E8F2FD; color: #0B3C63;
       border-radius: 10px; padding: 10px 14px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
+    button:hover:not(:disabled) { background: #D8E9FB; border-color: #93B6D8; }
     button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.primary:hover:not(:disabled) { background: #00548F; border-color: #00548F; }
     button.green { background: var(--emerald); border-color: var(--emerald); color: #fff; }
-    button.ghost { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.34); color: #fff; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.green:hover:not(:disabled) { background: #116B33; border-color: #116B33; }
+    button.ghost { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.4); color: #fff; }
+    button.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+    button:disabled {
+      background: #E4EBF5; border-color: #C8D4E4; color: #4F5B69;
+      opacity: 1; cursor: not-allowed;
+    }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
