@@ -77,20 +77,20 @@
     .kv strong { font-variant-numeric: tabular-nums; text-align: right; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; overflow-wrap: anywhere; }
     button {
-      border: 1px solid #A9BFD6; background: #FFFFFF; color: #0B3C63;
+      border: 1px solid #0B3C63; background: #0B3C63; color: #FFFFFF;
       border-radius: 10px; padding: 10px 14px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 1px 2px rgba(11, 60, 99, 0.08);
+      box-shadow: 0 2px 6px rgba(11, 60, 99, 0.18);
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    button:hover:not(:disabled) { background: #F2F8FF; border-color: #7FA6C9; }
-    button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-    button.primary:hover:not(:disabled) { background: #00548F; border-color: #00548F; }
-    button.green { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    button:hover:not(:disabled) { background: #082C4A; border-color: #082C4A; }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    button.primary:hover:not(:disabled) { background: #004B80; border-color: #004B80; }
+    button.green { background: var(--emerald); border-color: var(--emerald); color: #FFFFFF; }
     button.green:hover:not(:disabled) { background: #116B33; border-color: #116B33; }
-    button.ghost { background: #FFFFFF; border-color: #FFFFFF; color: #0B3C63; }
-    button.ghost:hover:not(:disabled) { background: #EAF3FD; border-color: #EAF3FD; }
+    button.ghost { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.8); color: #FFFFFF; }
+    button.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.3); }
     button:disabled {
-      background: #FFFFFF; border-color: #D7DFE9; color: #5F6B78;
+      background: #8E9BAA; border-color: #8E9BAA; color: #FFFFFF;
       box-shadow: none; opacity: 1; cursor: not-allowed;
     }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
