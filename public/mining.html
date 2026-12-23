@@ -93,6 +93,24 @@
       background: #8E9BAA; border-color: #8E9BAA; color: #FFFFFF;
       box-shadow: none; opacity: 1; cursor: not-allowed;
     }
+    .ad-banner {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      margin: 0 0 14px; padding: 12px 16px; border-radius: 14px;
+      background: linear-gradient(90deg, #FB542B 0%, #FF8A5B 100%);
+      color: #fff; box-shadow: 0 6px 18px rgba(251, 84, 43, 0.24);
+    }
+    .ad-banner .ad-badge {
+      font-size: 0.62rem; letter-spacing: 0.12em; font-weight: 800;
+      background: rgba(255, 255, 255, 0.24); padding: 4px 8px; border-radius: 6px;
+    }
+    .ad-banner .ad-text { flex: 1 1 260px; min-width: 220px; }
+    .ad-banner strong { display: block; font-size: 0.98rem; }
+    .ad-banner span { font-size: 0.84rem; opacity: 0.95; }
+    .ad-banner .ad-cta {
+      margin-left: auto; background: #fff; color: #C2410C; font-weight: 800;
+      padding: 10px 16px; border-radius: 10px; text-decoration: none; white-space: nowrap;
+    }
+    .ad-banner .ad-cta:hover { background: #FFF1EC; }
     label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
     input {
       width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
@@ -157,6 +175,15 @@
         <a href="/">← Volver</a>
       </div>
     </header>
+
+    <section class="ad-banner" aria-label="Publicidad de navegador seguro">
+      <span class="ad-badge">PUBLICIDAD</span>
+      <div class="ad-text">
+        <strong>🔐 Conecta tu wallet solo en un navegador seguro</strong>
+        <span>Recomendado: Brave Browser. Bloquea rastreadores y scripts que intentan robar wallets. Enlace oficial: <a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline">brave.com/download</a></span>
+      </div>
+      <a class="ad-cta" href="https://brave.com/download/" target="_blank" rel="noopener noreferrer">Descargar Brave →</a>
+    </section>
 
     <section class="secure" role="note" aria-label="Aviso de seguridad">
       <div class="secure-art" aria-hidden="true">
@@ -272,13 +299,19 @@
         <div class="kv"><span>Cobros con fee off-chain</span><strong id="statsClaims">—</strong></div>
         <div class="kv"><span>Split on-chain</span><strong id="statsSplit">—</strong></div>
         <div class="kv"><span>Pago por referido</span><strong id="referralPending">—</strong></div>
-        <label for="referralLink" style="margin-top:12px">Tu link de referido</label>
+        <label for="referralLink" style="margin-top:12px">Link 1 · tu link de referido (sin premios, solo el enlace)</label>
         <div class="ref-box">
           <input id="referralLink" readonly placeholder="Conecta tu wallet para generar tu link" />
           <button id="copyRefBtn" type="button" disabled>Copiar</button>
         </div>
+        <label for="braveLink" style="margin-top:10px">Link 2 · Brave Browser (navegador seguro)</label>
+        <div class="ref-box">
+          <input id="braveLink" readonly value="https://brave.com/download/" />
+          <button id="copyBraveBtn" type="button">Copiar</button>
+        </div>
         <div class="row" style="margin-top:8px">
           <button id="copyInviteBtn" type="button">Copiar invitación</button>
+          <button id="copyPlainBtn" type="button">Copiar solo el link</button>
         </div>
         <div class="hint">Quien abra ese link entra directo a la app con tu referido. Pídele que lo abra en Brave Browser y conecte Brave Wallet. El referido gana el 5% de cada cobro, pagado por el contrato. Un solo nivel, sin comisiones apiladas. El owner recibe el 5% y el usuario el 90%.</div>
         <div class="disclaimer">PAYN es un token de recompensa, no dinero. Su valor depende de que exista mercado y liquidez. El owner recibe el 5% de cada cobro en PAYN y 100.000 PAYN al desplegar. No hay comisión en POL. No hay ganancias garantizadas.</div>

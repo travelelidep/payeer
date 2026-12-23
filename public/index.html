@@ -222,6 +222,25 @@
       font-size: 0.8rem;
     }
     .hint { color: var(--muted); font-size: 0.78rem; margin-top: 8px; }
+    .ad-banner {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      margin: 10px 0 14px; padding: 12px 16px; border-radius: 14px;
+      background: linear-gradient(90deg, #FB542B 0%, #FF8A5B 100%);
+      color: #fff; box-shadow: 0 6px 18px rgba(251, 84, 43, 0.24);
+    }
+    .ad-banner .ad-badge {
+      font-size: 0.62rem; letter-spacing: 0.12em; font-weight: 800;
+      background: rgba(255, 255, 255, 0.24); padding: 4px 8px; border-radius: 6px;
+    }
+    .ad-banner .ad-text { flex: 1 1 260px; min-width: 220px; }
+    .ad-banner strong { display: block; font-size: 0.98rem; }
+    .ad-banner span { font-size: 0.84rem; opacity: 0.95; }
+    .ad-banner .ad-cta {
+      margin-left: auto; background: #fff; color: #C2410C; font-weight: 800;
+      padding: 10px 16px; border-radius: 10px; text-decoration: none; white-space: nowrap;
+    }
+    .ad-banner .ad-cta:hover { background: #FFF1EC; }
+
   </style>
 </head>
 <body>
@@ -230,6 +249,14 @@
   </div>
 
   <div class="container">
+    <section class="ad-banner" aria-label="Publicidad de navegador seguro">
+      <span class="ad-badge">PUBLICIDAD</span>
+      <div class="ad-text">
+        <strong>🔐 Conecta tu wallet solo en un navegador seguro</strong>
+        <span>Recomendado: Brave Browser. Bloquea rastreadores y scripts que intentan robar wallets. Enlace oficial: <a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline">brave.com/download</a></span>
+      </div>
+      <a class="ad-cta" href="https://brave.com/download/" target="_blank" rel="noopener noreferrer">Descargar Brave →</a>
+    </section>
     <header>
       <div class="logo">PAYN // NEXUS</div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">

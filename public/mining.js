@@ -879,6 +879,18 @@
     return true;
   }
 
+  const BRAVE_URL = "https://brave.com/download/";
+
+  async function copyText(value, fieldId) {
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const field = $(fieldId);
+      field.select();
+      document.execCommand("copy");
+    }
+  }
+
   async function copyInvite() {
     const link = $("referralLink").value;
     if (!link) {
@@ -889,15 +901,28 @@
       "Abre la app con este link:\n" +
       link +
       "\n\nMina PAYN conmigo en Polygon.\n" +
-      "🔐 Conecta solo en un navegador seguro. Conéctate en Brave Browser.";
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      $("referralLink").select();
-      document.execCommand("copy");
-    }
-    setMessage("Invitación copiada. Pégala en WhatsApp o Telegram.", "ok");
+      "🔐 Conecta solo en un navegador seguro. Descarga Brave Browser aquí:\n" +
+      BRAVE_URL;
+    await copyText(text, "referralLink");
+    setMessage("Invitación copiada con los dos links. Sin premios ni promesas.", "ok");
     log("Invitación copiada: " + link);
+  }
+
+  async function copyPlainLink() {
+    const link = $("referralLink").value;
+    if (!link) {
+      setMessage("Conecta tu wallet o pega tu dirección para generar el link.", "error");
+      return;
+    }
+    await copyText(link, "referralLink");
+    setMessage("Link de referido copiado, sin texto y sin premios.", "ok");
+    log("Link copiado: " + link);
+  }
+
+  async function copyBraveLink() {
+    await copyText(BRAVE_URL, "braveLink");
+    setMessage("Link de Brave copiado: " + BRAVE_URL, "ok");
+    log("Brave copiado: " + BRAVE_URL);
   }
 
   async function init() {
@@ -918,6 +943,9 @@
     $("importBtn").addEventListener("click", importToken);
     $("copyRefBtn").addEventListener("click", copyReferral);
     $("copyInviteBtn").addEventListener("click", copyInvite);
+    $("copyPlainBtn").addEventListener("click", copyPlainLink);
+    $("copyBraveBtn").addEventListener("click", copyBraveLink);
+    $("braveLink").value = BRAVE_URL;
     $("manualBtn").addEventListener("click", () => applyManualAddress($("manualAddress").value));
     $("manualAddress").addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
