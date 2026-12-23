@@ -74,18 +74,21 @@
     .tab-btn {
       padding: 10px 16px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.6);
-      color: var(--muted);
+      border: 1px solid #B9CBE0;
+      background: #FFFFFF;
+      color: #0B3C63;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      box-shadow: 0 1px 2px rgba(11, 60, 99, 0.08);
       transition: all 0.15s ease;
     }
+    .tab-btn:hover { background: #F2F8FF; border-color: #7FA6C9; }
     .tab-btn.active {
       background: linear-gradient(90deg, var(--blue), var(--cyan));
       color: #fff;
       border-color: transparent;
+      box-shadow: 0 2px 8px rgba(0, 85, 165, 0.28);
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
@@ -230,13 +233,13 @@
     <header>
       <div class="logo">PAYN // NEXUS</div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <a class="tab-btn" href="/mining" style="text-decoration:none; border-color:var(--emerald); color:var(--emerald);">Minería PAYN</a>
-        <a class="tab-btn" href="/verify" style="text-decoration:none; border-color:var(--blue); color:var(--blue);">Verificación</a>
-        <button class="tab-btn" type="button" data-payeer-guide-open style="border-color:var(--violet); color:var(--violet); background:#fff; display:inline-flex; align-items:center; gap:6px;">
+        <a class="tab-btn" href="/mining" style="text-decoration:none; border-color:var(--emerald); color:#047857;">Minería PAYN</a>
+        <a class="tab-btn" href="/verify" style="text-decoration:none; border-color:var(--blue); color:#00548F;">Verificación</a>
+        <button class="tab-btn" type="button" data-payeer-guide-open style="border-color:var(--violet); color:#5B21B6; background:#fff; display:inline-flex; align-items:center; gap:6px;">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           Cómo funciona
         </button>
-        <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Entrar con billetera</button>
+        <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:#00548F;">Entrar con billetera</button>
         <button class="tab-btn" id="braveWalletBtn" type="button" style="border-color:#FB542B; color:#B3351A;">Brave Wallet</button>
         <span id="sessionRole" class="role-badge"></span>
         <button class="tab-btn" id="disconnectBtn" type="button" style="display:none; border-color:#FCA5A5; color:#B91C1C;">Salir</button>
