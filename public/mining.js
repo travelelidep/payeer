@@ -122,8 +122,10 @@
 
   function showError(error) {
     const friendly = friendlyError(error);
-    setMessage(friendly, "error");
     const original = (error && (error.shortMessage || error.message)) || String(error);
+    const short = original.length > 160 ? original.slice(0, 160) + "…" : original;
+    const generic = friendly === "No se pudo completar la operación.";
+    setMessage(generic && short && short !== friendly ? friendly + " Detalle: " + short : friendly, "error");
     log("ERROR: " + friendly + "\nOriginal: " + original);
   }
 
