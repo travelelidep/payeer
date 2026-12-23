@@ -367,7 +367,7 @@
       $("copyRefBtn").disabled = true;
       return;
     }
-    $("referralLink").value = location.origin + "/mining?ref=" + state.account;
+    $("referralLink").value = referralUrl(state.account);
     $("copyRefBtn").disabled = false;
     if (state.config && state.config.split) {
       const bps = Number(state.config.split.referralBps) || 500;
@@ -793,6 +793,14 @@
   }
 
   const MANUAL_KEY = "payn.manualAccount";
+  const CANONICAL_BASE = "https://payeer-v9h9.onrender.com";
+
+  // The invite must open the app on a domain that browsers do not block.
+  function referralUrl(address) {
+    const origin = location.origin;
+    const usable = /^https:\/\//.test(origin) && !/localhost|127\.0\.0\.1|payeer\.vip/.test(origin);
+    return (usable ? origin : CANONICAL_BASE) + "/mining?ref=" + address;
+  }
 
   function readManualAddress() {
     try {
@@ -849,7 +857,11 @@
       setMessage("Conecta tu wallet o pega tu dirección para generar el link.", "error");
       return;
     }
-    const text = "Mina PAYN conmigo → " + link + "\n🔒 Usa solo un navegador seguro (recomendado: Brave Browser).";
+    const text =
+      "Abre la app con este link:\n" +
+      link +
+      "\n\nMina PAYN conmigo en Polygon.\n" +
+      "🔒 Usa solo un navegador seguro (recomendado: Brave Browser).";
     try {
       await navigator.clipboard.writeText(text);
     } catch {
