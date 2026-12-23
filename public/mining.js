@@ -16,6 +16,7 @@
     "function name() view returns (string)",
     "function symbol() view returns (string)",
     "function decimals() view returns (uint8)",
+    "function reportSigner() view returns (address)",
   ];
 
   const DEFAULT_WEIGHTS = { relay: 5, store: 8, uptime: 1, call: 10, reputation: 3 };
@@ -264,12 +265,26 @@
     const provider =
       state.ethersProvider || new ethers.JsonRpcProvider(chain ? chain.rpc[0] : undefined);
     const contract = new ethers.Contract(config.contract, MINING_ABI, provider);
-    const [pool, symbol, decimals, maxClaim] = await Promise.all([
+    const [pool, symbol, decimals, maxClaim, chainSigner] = await Promise.all([
       contract.rewardPool(),
       contract.symbol(),
       contract.decimals(),
       contract.maxRewardPerClaim(),
+      contract.reportSigner(),
     ]);
+
+    const warn = $("signerWarn");
+    if (warn) {
+      const localSigner = (config.reportSigner || "").toLowerCase();
+      const remoteSigner = (chainSigner || "").toLowerCase();
+      const mismatch = localSigner && remoteSigner && localSigner !== remoteSigner;
+      warn.style.display = mismatch ? "block" : "none";
+      warn.textContent = mismatch
+        ? "Aviso: este servidor firma los cobros con " + short(config.reportSigner) +
+          ", pero el contrato espera " + short(chainSigner) +
+          ". Los cobros fallarán. Abre el dominio actualizado de la app antes de minar."
+        : "";
+    }
     const fmt = (value) => {
       const [int, dec] = ethers.formatUnits(value, decimals).split(".");
       const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");

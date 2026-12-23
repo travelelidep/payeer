@@ -361,6 +361,11 @@ rechaza uno manipulado, ejecuta un cobro real y comprueba el anti-replay.
 - Split por cobro: 90% usuario, 5% owner, 5% referido; sin referido 95%/5%.
 - v1 (`0xd8e7C3F8AbC3Aa77abDa6d60daF71E1D5632E16D`) queda deprecado; su pool de
   1.000.000 PAYN no se migra.
+
+> **Dominio operativo:** `https://payeer-v9h9.onrender.com`. Existe una copia
+> antigua del servicio en `https://payeer.onrender.com` que sigue firmando con el
+> `reportSigner` retirado (`0x7801…46bF`); los cobros iniciados ahí revierten
+> porque el contrato espera `0x9daa…1504`. No usar ese dominio.
 - Pendiente: verificar el código v2 en Polygonscan (requiere `POLYGONSCAN_API_KEY`)
   y revisión de seguridad/tokenomics antes de dar valor real al token.
 
