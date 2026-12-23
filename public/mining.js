@@ -523,6 +523,9 @@
 
     state.rawProvider = provider;
     state.account = accounts[0];
+    localStorage.removeItem(MANUAL_KEY);
+    if ($("manualAddress")) $("manualAddress").value = accounts[0];
+    if ($("manualInfo")) $("manualInfo").textContent = "";
     state.ethersProvider = new ethers.BrowserProvider(provider);
     state.signer = await state.ethersProvider.getSigner();
 
@@ -586,6 +589,15 @@
       setMessage("");
       if (!state.account) await connectWallet();
       if (!state.account) return;
+      if (!state.rawProvider || !state.signer) {
+        setMessage("Conecta MetaMask con la dirección " + short(state.account) + " para poder firmar el cobro.", "error");
+        return;
+      }
+      const signerAddress = await state.signer.getAddress().catch(() => null);
+      if (signerAddress && signerAddress.toLowerCase() !== state.account.toLowerCase()) {
+        setMessage("MetaMask está con " + short(signerAddress) + " y la app usa " + short(state.account) + ". Cambia de cuenta o pega la dirección conectada.", "error");
+        return;
+      }
 
       const config = state.config && state.config.configured ? state.config : await loadConfig();
       if (!config.configured || !config.contract) {
@@ -780,6 +792,74 @@
     log("Link copiado: " + link);
   }
 
+  const MANUAL_KEY = "payn.manualAccount";
+
+  function readManualAddress() {
+    try {
+      return (localStorage.getItem(MANUAL_KEY) || "").trim();
+    } catch {
+      return "";
+    }
+  }
+
+  async function applyManualAddress(raw, quiet) {
+    const value = (raw || "").trim();
+    if (!value) {
+      if (!quiet) setMessage("Pega una dirección 0x… de 40 caracteres.", "error");
+      return false;
+    }
+    if (!ethers.isAddress(value)) {
+      if (!quiet) setMessage("Esa dirección no es válida: debe empezar por 0x y tener 40 caracteres.", "error");
+      return false;
+    }
+    const address = ethers.getAddress(value);
+    try {
+      localStorage.setItem(MANUAL_KEY, address);
+    } catch {
+      // Storage can be blocked; the address still works for this session.
+    }
+    state.account = address;
+    $("manualAddress").value = address;
+    $("walletAddr").textContent = short(address) + " · manual";
+    $("manualInfo").textContent = state.rawProvider
+      ? "MetaMask está conectado con otra cuenta. Cambia a " + short(address) + " para poder cobrar."
+      : "Modo consulta: ves balance y unidades de esta dirección. Para minar y cobrar, conecta MetaMask con ella.";
+    updateRole();
+    updateMiningButtons();
+    try {
+      await loadConfig();
+      await loadVerifiedUnits();
+      await refreshOnChain();
+      await refreshEstimate();
+      await refreshStats();
+      await refreshReferral();
+    } catch (error) {
+      log("No se pudieron leer todos los datos: " + (error.shortMessage || error.message));
+    }
+    if (!quiet) {
+      setMessage("Dirección cargada: " + short(address), "ok");
+      log("Dirección manual: " + address);
+    }
+    return true;
+  }
+
+  async function copyInvite() {
+    const link = $("referralLink").value;
+    if (!link) {
+      setMessage("Conecta tu wallet o pega tu dirección para generar el link.", "error");
+      return;
+    }
+    const text = "Mina PAYN conmigo → " + link + "\n🔒 Usa solo un navegador seguro (recomendado: Brave Browser).";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      $("referralLink").select();
+      document.execCommand("copy");
+    }
+    setMessage("Invitación copiada. Pégala en WhatsApp o Telegram.", "ok");
+    log("Invitación copiada: " + link);
+  }
+
   async function init() {
     if (typeof ethers === "undefined") {
       $("statusText").textContent = "No se pudo cargar ethers";
@@ -796,6 +876,14 @@
     $("claimBtn").addEventListener("click", claim);
     $("importBtn").addEventListener("click", importToken);
     $("copyRefBtn").addEventListener("click", copyReferral);
+    $("copyInviteBtn").addEventListener("click", copyInvite);
+    $("manualBtn").addEventListener("click", () => applyManualAddress($("manualAddress").value));
+    $("manualAddress").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        applyManualAddress($("manualAddress").value);
+      }
+    });
     $("refreshBtn").addEventListener("click", async () => {
       try {
         await loadConfig();
@@ -826,6 +914,11 @@
       } catch {
         // The user can still connect manually.
       }
+    }
+
+    if (!state.account) {
+      const manual = readManualAddress();
+      if (manual) await applyManualAddress(manual, true);
     }
   }
 

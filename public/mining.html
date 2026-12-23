@@ -116,6 +116,26 @@
     .error { color: var(--red); font-weight: 600; }
     .ok { color: var(--emerald); font-weight: 600; }
     .hint { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+    .secure {
+      display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+      background: linear-gradient(135deg, #E8F7EE 0%, #EAF4FF 100%);
+      border: 1px solid #B7DEC6; border-left: 5px solid var(--emerald);
+      border-radius: 16px; padding: 16px 18px; margin-bottom: 18px;
+    }
+    .secure-art { flex: 0 0 64px; line-height: 0; }
+    .secure-body { flex: 1 1 320px; }
+    .secure-body strong { display: block; color: #0F5132; font-size: 1rem; margin-bottom: 4px; }
+    .secure-body p { font-size: 0.86rem; color: #33506B; }
+    .secure-body a { color: var(--blue); }
+    .brave-badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px;
+      background: #FB542B; color: #fff; border-radius: 999px; font-weight: 800;
+      font-size: 0.8rem; letter-spacing: 0.06em;
+    }
+    .manual-box { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border); }
+    .manual-box label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+    .manual-row { display: flex; gap: 8px; }
+    .manual-row input { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; }
     .full { grid-column: 1 / -1; }
   </style>
 </head>
@@ -128,6 +148,31 @@
         <a href="/">← Volver</a>
       </div>
     </header>
+
+    <section class="secure" role="note" aria-label="Aviso de seguridad">
+      <div class="secure-art" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <path d="M32 6l20 7.3V30c0 12.7-8.8 23-20 27-11.2-4-20-14.3-20-27V13.3L32 6z" fill="#15803D" opacity="0.13"/>
+          <path d="M32 10l16.5 6V30c0 10.4-7.2 18.9-16.5 22.4C22.7 48.9 15.5 40.4 15.5 30V16L32 10z" fill="none" stroke="#15803D" stroke-width="2.4"/>
+          <rect x="23.5" y="29" width="17" height="13" rx="3" fill="#15803D"/>
+          <path d="M26.8 29v-4a5.2 5.2 0 0 1 10.4 0v4" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="32" cy="35.5" r="2.1" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="secure-body">
+        <strong>🔒 Usa solo un navegador seguro</strong>
+        <p>Abre PAYN únicamente con un navegador de confianza y escribiendo la dirección a mano. Recomendado: <strong>Brave Browser</strong>, que bloquea rastreadores y scripts que intentan robar wallets. No entres desde enlaces de Telegram, WhatsApp o correo.</p>
+        <p style="margin-top:6px"><a href="https://brave.com/download/" target="_blank" rel="noopener noreferrer">Descargar Brave Browser →</a></p>
+      </div>
+      <div class="brave-badge">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 2.5l8.5 3.7v5.6c0 5.2-3.5 9.3-8.5 10.4-5-1.1-8.5-5.2-8.5-10.4V6.2L12 2.5z" fill="#fff" opacity="0.35"/>
+          <path d="M12 5.6l6 2.6v4.2c0 3.8-2.5 6.9-6 7.8-3.5-.9-6-4-6-7.8V8.2l6-2.6z" fill="#fff"/>
+        </svg>
+        BRAVE
+      </div>
+    </section>
+
 
     <section class="hero">
       <div>
@@ -164,6 +209,15 @@
         <div class="kv"><span>Tu balance PAYN</span><strong id="walletPayn">—</strong></div>
         <div class="kv"><span>Modo</span><strong id="feeInfo">—</strong></div>
         <div class="kv"><span>Comisión</span><strong id="feeRecipient">—</strong></div>
+        <div class="manual-box">
+          <label for="manualAddress">O pega tu dirección de MetaMask (0x…)</label>
+          <div class="manual-row">
+            <input id="manualAddress" type="text" spellcheck="false" autocomplete="off" placeholder="0x0000000000000000000000000000000000000000" />
+            <button id="manualBtn" type="button">Usar</button>
+          </div>
+          <div class="hint">Copia la dirección desde MetaMask y pégala aquí. Puedes consultar balance y unidades sin conectar. Para minar y cobrar hay que conectar MetaMask con esa misma dirección.</div>
+          <div id="manualInfo" class="hint"></div>
+        </div>
         <div id="roleBadge" class="badge" style="display:none"></div>
         <div id="ownerBadge" class="badge" style="display:none">Sin comisión para tu wallet</div>
         <div class="hint">Acceso solo con billetera. No se usa correo ni contraseña.</div>
@@ -207,6 +261,9 @@
         <div class="ref-box">
           <input id="referralLink" readonly placeholder="Conecta tu wallet para generar tu link" />
           <button id="copyRefBtn" type="button" disabled>Copiar</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="copyInviteBtn" type="button">Copiar invitación</button>
         </div>
         <div class="hint">El referido gana el 5% de cada cobro, pagado directamente por el contrato. Un solo nivel, sin comisiones apiladas. El owner recibe el 5% y el usuario el 90%.</div>
         <div class="disclaimer">PAYN es un token de recompensa, no dinero. Su valor depende de que exista mercado y liquidez. El owner recibe el 5% de cada cobro en PAYN y 100.000 PAYN al desplegar. No hay comisión en POL. No hay ganancias garantizadas.</div>
