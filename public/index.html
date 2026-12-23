@@ -237,6 +237,7 @@
           Cómo funciona
         </button>
         <button class="tab-btn" id="connectWalletBtn" style="border-color:var(--cyan); color:var(--blue);">Entrar con billetera</button>
+        <button class="tab-btn" id="braveWalletBtn" type="button" style="border-color:#FB542B; color:#B3351A;">Brave Wallet</button>
         <span id="sessionRole" class="role-badge"></span>
         <button class="tab-btn" id="disconnectBtn" type="button" style="display:none; border-color:#FCA5A5; color:#B91C1C;">Salir</button>
         <div class="status-pill">
@@ -591,6 +592,17 @@
         await window.PayeerWallet.ensureChain(provider, 137);
       } catch (err) {
         alert('Conexión cancelada: ' + (err.message || err));
+      }
+    });
+
+    document.getElementById('braveWalletBtn').addEventListener('click', async () => {
+      try {
+        if (!window.PayeerWallet) throw new Error('Módulo de wallet no disponible.');
+        const { provider, account } = await window.PayeerWallet.connectBrave();
+        applyConnectedWallet(account);
+        await window.PayeerWallet.ensureChain(provider, 137);
+      } catch (err) {
+        alert('Brave Wallet: ' + (err.message || err));
       }
     });
 

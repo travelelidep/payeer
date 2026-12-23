@@ -565,6 +565,19 @@
     }
   }
 
+  async function connectBraveWallet() {
+    try {
+      setMessage("");
+      if (!window.PayeerWallet || !window.PayeerWallet.connectBrave) {
+        throw new Error("Módulo de wallet no disponible.");
+      }
+      const { provider, account } = await window.PayeerWallet.connectBrave();
+      await connectInjected(provider, [account]);
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   async function connectWallet() {
     try {
       setMessage("");
@@ -876,7 +889,7 @@
       "Abre la app con este link:\n" +
       link +
       "\n\nMina PAYN conmigo en Polygon.\n" +
-      "🔒 Usa solo un navegador seguro (recomendado: Brave Browser).";
+      "🔐 Conecta solo en un navegador seguro. Conéctate en Brave Browser.";
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -898,6 +911,7 @@
     parseReferrer();
 
     $("connectBtn").addEventListener("click", connectWallet);
+    $("braveBtn").addEventListener("click", connectBraveWallet);
     $("startMiningBtn").addEventListener("click", startMining);
     $("stopMiningBtn").addEventListener("click", stopMining);
     $("claimBtn").addEventListener("click", claim);

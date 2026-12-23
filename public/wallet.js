@@ -105,6 +105,23 @@
     return setSession(provider, accounts[0]);
   }
 
+  function findBraveProvider() {
+    const injected = window.ethereum;
+    const list = injected && Array.isArray(injected.providers) ? injected.providers : [injected].filter(Boolean);
+    return list.find((candidate) => candidate && candidate.isBraveWallet) || null;
+  }
+
+  async function connectBrave() {
+    const provider = findBraveProvider();
+    if (!provider) {
+      throw new Error(
+        "Brave Wallet no está disponible aquí. Abre la app en Brave Browser (brave.com/download) y activa la wallet."
+      );
+    }
+    const account = await connectInjected(provider);
+    return { provider, account };
+  }
+
   async function connect(options) {
     const opts = options || {};
     const injected = window.ethereum || window.BinanceChain;
@@ -177,6 +194,7 @@
 
   window.PayeerWallet = {
     connect,
+    connectBrave,
     restore,
     ensureChain,
     setSession,
